@@ -420,3 +420,21 @@
 
 /* Headings and paragraphs edited in place keep their normal block layout */
 h1.editableText, h2.editableText, h3.editableText, p.editableText { display: block; }
+
+.spin { animation: editorSpin 1s linear infinite; }
+@keyframes editorSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* ── Icon picker (content card icons) ── */
+.iconPicker { display: grid; justify-items: start; gap: 6px; }
+.iconPickerSelect {
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(0,0,0,.4);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+}
+.iconPickerSelect:focus { outline: 2px solid var(--red); outline-offset: 1px; }

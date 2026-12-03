@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import { Icon } from "@/components/Icon";
 import styles from './SupabaseUploader.module.css';
 
 type Folder = 'hero' | 'team';
@@ -75,14 +76,14 @@ export default function SupabaseUploader({ folder, currentUrl, onUploaded, label
           className={`${styles.tab} ${tab === 'upload' ? styles.active : ''}`}
           onClick={() => setTab('upload')}
         >
-          ↑ Upload file
+          <Icon name="upload" /> Upload file
         </button>
         <button
           type="button"
           className={`${styles.tab} ${tab === 'url' ? styles.active : ''}`}
           onClick={() => setTab('url')}
         >
-          🔗 Paste URL
+          <Icon name="link" /> Paste URL
         </button>
       </div>
 
@@ -96,9 +97,9 @@ export default function SupabaseUploader({ folder, currentUrl, onUploaded, label
           {uploading
             ? <span className={styles.hint}>Uploading…</span>
             : <>
-                <span className={styles.icon}>📁</span>
+                <span className={styles.icon}><Icon name="folder" /></span>
                 <span className={styles.hint}>Click or drag &amp; drop</span>
-                <span className={styles.sub}>JPEG · PNG · WebP · GIF · SVG · MP4 · WebM</span>
+                <span className={styles.sub}>JPEG · PNG · WebP · GIF · AVIF · MP4 · WebM</span>
               </>}
           <input
             ref={inputRef}

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import styles from "./ConsultationForm.module.css";
 import marketing from "@/styles/marketing.module.css";
 import { postConsultation } from "@/lib/api";
+import { Icon } from "@/components/Icon";
 
 type FormState =
   | { state: "idle" }
@@ -232,7 +233,7 @@ export function ConsultationForm({
             <span className={styles.spinner} /> Submitting…
           </>
         ) : isSuccess ? (
-          "✓ Submitted"
+          <><Icon name="check" /> Submitted</>
         ) : (
           "Submit"
         )}

@@ -9,6 +9,7 @@ import { useId, type ReactNode } from "react";
 import type { NavLink } from "@/lib/content";
 import { moveItem } from "./EditorComponents";
 import f from "./forms.module.css";
+import { Icon } from "@/components/Icon";
 
 export function Panel({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
   return (
@@ -29,7 +30,7 @@ export function AppearsOn({ paths }: { paths: { label: string; href: string }[] 
       <span>Changes appear on:</span>
       {paths.map((p) => (
         <a key={p.href} href={p.href} target="_blank" rel="noreferrer" className={f.appearsLink}>
-          {p.label} ↗
+          {p.label} <Icon name="external" />
         </a>
       ))}
     </p>
@@ -183,9 +184,9 @@ export function LinkList({
 function RowTools({ name, onUp, onDown, onRemove }: { name: string; onUp?: () => void; onDown?: () => void; onRemove: () => void }) {
   return (
     <span className={f.rowTools}>
-      <button type="button" className={f.iconBtn} onClick={onUp} disabled={!onUp} aria-label={`Move ${name} up`}>↑</button>
-      <button type="button" className={f.iconBtn} onClick={onDown} disabled={!onDown} aria-label={`Move ${name} down`}>↓</button>
-      <button type="button" className={`${f.iconBtn} ${f.iconRemove}`} onClick={onRemove} aria-label={`Remove ${name}`}>×</button>
+      <button type="button" className={f.iconBtn} onClick={onUp} disabled={!onUp} aria-label={`Move ${name} up`}><Icon name="arrow-up" /></button>
+      <button type="button" className={f.iconBtn} onClick={onDown} disabled={!onDown} aria-label={`Move ${name} down`}><Icon name="arrow-down" /></button>
+      <button type="button" className={`${f.iconBtn} ${f.iconRemove}`} onClick={onRemove} aria-label={`Remove ${name}`}><Icon name="x" /></button>
     </span>
   );
 }

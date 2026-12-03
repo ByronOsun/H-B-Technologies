@@ -159,6 +159,8 @@
 .deliverIcon {
   font-size: 36px;
   line-height: 1;
+  display: inline-flex;
+  color: var(--red-light);
   margin-bottom: var(--space-2);
 }
 
@@ -185,6 +187,8 @@
 .diffIcon {
   font-size: 28px;
   line-height: 1;
+  display: inline-flex;
+  color: var(--red-light);
 }
 
 /* ─── Industry cards ─────────────────────────────────────────────── */
@@ -196,6 +200,8 @@
 .industryIcon {
   font-size: 32px;
   line-height: 1;
+  display: inline-flex;
+  color: var(--red-light);
 }
 
 /* ─── Stack section ──────────────────────────────────────────────── */

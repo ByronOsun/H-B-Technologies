@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import styles from "./CookieConsent.module.css";
+import { Icon } from "@/components/Icon";
 
 type ConsentSettings = {
   analytics: boolean;
@@ -109,7 +110,7 @@ export function CookieConsent() {
             onClick={() => setDismissed(true)}
             aria-label="Close cookie consent banner"
           >
-            ×
+            <Icon name="x" />
           </button>
         </div>
 

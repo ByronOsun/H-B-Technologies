@@ -11,6 +11,7 @@ import type { SeoPageKey } from "@/lib/content-schema";
 import { services as builtinServices } from "@/content/services";
 import { AppearsOn, Field, LinkList, Panel, SearchPreview, StringList } from "./FormControls";
 import f from "./forms.module.css";
+import { Icon } from "@/components/Icon";
 
 type Mutate = (fn: (c: SiteContent) => SiteContent) => void;
 interface ModuleProps {
@@ -60,7 +61,7 @@ export function HomeModule({ c, mutate }: ModuleProps) {
         </h2>
         {slide?.subheading && <p className={f.previewSub}>{slide.subheading}</p>}
         {slide?.ctaPrimary?.label && (
-          <span className={`btn btnPrimary ${f.previewCta}`}>{slide.ctaPrimary.label} →</span>
+          <span className={`btn btnPrimary ${f.previewCta}`}>{slide.ctaPrimary.label} <Icon name="arrow-right" /></span>
         )}
       </div>
 
@@ -198,7 +199,7 @@ export function ContactPageModule({ c, mutate }: ModuleProps) {
               <input className={f.input} aria-label={`Response time ${i + 1} value`} value={r.value} placeholder="24–48 hours"
                 onChange={(e) => set({ response_times: p.response_times.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} />
               <button type="button" className={`${f.iconBtn} ${f.iconRemove}`} aria-label={`Remove response time ${i + 1}`}
-                onClick={() => { if (window.confirm(`Remove "${r.label}"?`)) set({ response_times: p.response_times.filter((_, j) => j !== i) }); }}>×</button>
+                onClick={() => { if (window.confirm(`Remove "${r.label}"?`)) set({ response_times: p.response_times.filter((_, j) => j !== i) }); }}><Icon name="x" /></button>
             </li>
           ))}
         </ol>
@@ -334,7 +335,7 @@ export function BuiltinServicesPanel({ c, mutate }: ModuleProps) {
           <li key={s.slug} className={f.importRow}>
             <span>
               <strong>{s.name}</strong>{" "}
-              <a href={`/services/${s.slug}`} target="_blank" rel="noreferrer">/services/{s.slug} ↗</a>
+              <a href={`/services/${s.slug}`} target="_blank" rel="noreferrer">/services/{s.slug} <Icon name="external" /></a>
             </span>
             <button type="button" className={f.addBtn} onClick={() => bringIn(s.slug)}>Manage in editor</button>
           </li>
