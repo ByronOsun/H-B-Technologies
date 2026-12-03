@@ -214,12 +214,6 @@
     ],
     "heading": "Modern Tooling, Proven in Production"
   },
-  "testimonials": {
-    "badge": "Testimonials",
-    "intro": "Real feedback from clients who trust VIZIA Technologies to deliver production-ready systems.",
-    "items": [],
-    "heading": "What Clients Say"
-  },
   "cta": {
     "copy": "Get a clear plan, timeline, and risk assessment, from a team that treats compliance-driven engineering as a default, not an add-on.",
     "badge": "Ready to build?",

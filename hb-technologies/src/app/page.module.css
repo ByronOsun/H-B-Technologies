@@ -254,68 +254,6 @@
   border-radius: 50%;
 }
 
-/* ─── Testimonials ───────────────────────────────────────────────── */
-
-.testimonialCard {
-  padding: var(--space-4);
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.quoteIcon {
-  font-family: Georgia, serif;
-  font-size: 80px;
-  line-height: .7;
-  color: var(--red);
-  opacity: .35;
-  margin-bottom: var(--space-2);
-  user-select: none;
-}
-
-.quoteText {
-  font-size: 15px;
-  line-height: 1.65;
-  font-style: italic;
-  margin: 0;
-}
-
-.testimonialMeta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
-}
-
-.avatar {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--red-subtle);
-  border: 1px solid var(--red-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--red);
-}
-
-.testimonialName {
-  display: block;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.testimonialOrg {
-  display: block;
-  font-size: 13px;
-  margin-top: 2px;
-}
-
 /* ─── Team section ───────────────────────────────────────────────── */
 
 .teamGrid {

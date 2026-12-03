@@ -28,7 +28,7 @@ export const dynamic = "force-dynamic";
  * Change frequency:
  * - Services: monthly (change when service offerings update)
  * - Static pages: weekly (change when content updated)
- * - Homepage: weekly (stats, testimonials, hero rotate)
+ * - Homepage: weekly (stats, hero rotate)
  */
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

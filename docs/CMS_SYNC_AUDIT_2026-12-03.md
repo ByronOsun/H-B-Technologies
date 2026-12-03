@@ -8,7 +8,7 @@
 
 **What now works:**
 - Every content section that is part of the public pages can be edited in the admin dashboard and was verified end to end. The test drove the real browser editor, the real API and the real Supabase client against an isolated Postgres database, then checked the public pages.
-- The 54 checks covered:
+- The 51 checks covered:
   - create, edit, delete, publish, unpublish and reorder;
   - changes persisting after a refresh;
   - validation of bad input;
@@ -27,7 +27,7 @@
 | Route | Sections | Source before | Editable before | Source now |
 |---|---|---|---|---|
 | `/` | Header (logo, email, phone, WhatsApp); eyebrow, headline, supporting text, primary button; "Explore VIZIA" links; door illustration | Headline/button from `site_content`; **email, phone, WhatsApp hard-coded** | Partly. The editor showed a different, retired homepage design | `site_content`: Home + Site settings |
-| `/about` | Heading, lead, 6 content cards; stats ticker; What we deliver; Why VIZIA; Industries; Tech stack; Testimonials; Team; CTA | `site_content` | Yes, but stats…CTA were edited under **"Home"** although they appear on About | `site_content`: About |
+| `/about` | Heading, lead, 6 content cards; stats ticker; What we deliver; Why VIZIA; Industries; Tech stack; Team; CTA | `site_content` | Yes, but stats…CTA were edited under **"Home"** although they appear on About | `site_content`: About |
 | `/services` | Heading, lead, service cards | `site_content` | Yes | `site_content`: Services |
 | `/services/{slug}` (12 managed) | Name, summary, overview, technologies, benefits, case examples, related | `site_content`, **except 5 slugs**: web-development, cyber-security, artificial-intelligence, network-engineering and iot-solutions were served by hard-coded route folders that **ignored editor changes** | Editable, but the edits never appeared for those 5 | `site_content`: Services → detail |
 | `/services/{slug}` (7 built-in only) | mobile-app-development, data-science, automation-systems, smart-cctv-installation, it-consultation, machine-learning, natural-language-processing | Hard-coded `src/content/services.ts` (not on the Services list; linked from the footer) | No | Still built-in; one click in Services brings any of them into the editor |
@@ -39,7 +39,7 @@
 | SEO (`<title>`, description, Open Graph) | Per page | **Hard-coded** in each page | No | `site_content`: SEO, plus per-service SEO |
 | `/sitemap.xml` | Service URLs | Built from `site_content`, but **generated once at build time** | — | Generated per request; excludes hidden services |
 
-**Not present on the public site, so no modules were built** (no new public sections were invented): Solutions, Projects/Portfolio, Clients/Partners/logos, social media links, physical address.
+**Not present on the public site, so no modules were built** (no new public sections were invented): Testimonials (removed from the About page and the editor at the owner's request), Solutions, Projects/Portfolio, Clients/Partners/logos, social media links, physical address.
 
 ## B. Admin dashboard audit (before)
 
@@ -63,7 +63,7 @@ The editor is one page (`/admin`) with a single shared password, editing one JSO
 | Admin module | Public sections it manages |
 |---|---|
 | **Home** | `/` eyebrow, headline (closing words shown in red, with live preview), supporting text, button label and link |
-| **About** | `/about` heading, lead, cards (add/remove/reorder, paragraph or list type); stats; What we deliver; Why VIZIA; Industries; Tech stack; Testimonials (publish/unpublish); Team (section on/off, member publish/unpublish, photo upload); CTA |
+| **About** | `/about` heading, lead, cards (add/remove/reorder, paragraph or list type); stats; What we deliver; Why VIZIA; Industries; Tech stack; Team (section on/off, member publish/unpublish, photo upload); CTA |
 | **Services** | `/services` heading, lead, service list (add, delete with confirmation, publish/unpublish, reorder, slug); detail page content; per-service SEO title, description and keywords; "bring in" for the 7 built-in pages |
 | **Contact** | `/contact` heading, introduction, next steps, response times, note |
 | **Book consultation** | `/book-consultation` heading, introduction, checklist, note |
@@ -79,10 +79,10 @@ Every module shows **"Changes appear on: …"** with links to the affected publi
   - It has 13 sections and passes the new validation with **0 problems**, so editors will not be blocked after deploy.
   - It still contains `htechnob@gmail.com` and 3 phone numbers.
   - The `/blog` nav link is filtered out on read.
-  - Testimonials are empty.
+  - It still holds an empty `testimonials` section, which the site no longer uses (left in place; nothing is deleted).
   - Team photos are stored as inline base64 (about 106 KB), see G.
 - **Fallback** (`public/site-content.json`):
-  - It had drifted from live (headline, team, testimonials, stack). It is now aligned with the live text, except for the owner's requested email and main phone, and the removed blog link.
+  - It had drifted from live (headline, team, stack). It is now aligned with the live text, except for the owner's requested email and main phone, and the removed blog link.
   - The fallback is used only when no row exists or the database is unreachable.
 - **`/api/site-content`:**
   - `GET`, public: normalised content.
@@ -155,7 +155,6 @@ Every module shows **"Changes appear on: …"** with links to the affected publi
 | Service SEO title and description → `<title>`, meta | ✅ |
 | Bring a built-in service into the editor → listed on `/services` | ✅ |
 | Page SEO (About), Contact heading, Book heading → public pages | ✅ |
-| Create testimonial → `/about`; unpublish → hidden | ✅ |
 | Refresh/re-login → saved values persist | ✅ |
 | Invalid input (`javascript:` link) → 422 with field path; database unchanged | ✅ |
 | Concurrent editors → second save wins, stale save gets 409; nothing overwritten | ✅ |
@@ -164,7 +163,8 @@ Every module shows **"Changes appear on: …"** with links to the affected publi
 | No password or wrong password → 401 on save | ✅ |
 | No browser errors in editor | ✅ |
 | Editor at 390, 768 and 1440 px: all 7 modules without sideways scroll | ✅ |
-| **Total** | **54/54** |
+| `/about` has no testimonials section; content that still contains the old `testimonials` section saves (200) and is not shown | ✅ |
+| **Total** | **51/51** (rerun after testimonials were removed) |
 
 **Other checks:**
 

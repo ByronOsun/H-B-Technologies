@@ -214,7 +214,7 @@ export function validateSiteContent(body: unknown): string[] {
     });
   }
 
-  for (const key of ["deliver", "why", "industries", "stack", "testimonials"] as const) {
+  for (const key of ["deliver", "why", "industries", "stack"] as const) {
     if (c[key] === undefined) continue;
     const sec = obj(c[key], key);
     if (!sec) continue;
@@ -227,12 +227,6 @@ export function validateSiteContent(body: unknown): string[] {
       if (key === "deliver") {
         text(o.title, `${w}.title`, { required: true, max: 120 });
         href(o.href, `${w}.href`, false);
-      } else if (key === "testimonials") {
-        text(o.quote, `${w}.quote`, { required: true, max: 1000 });
-        text(o.name, `${w}.name`, { required: true, max: 120 });
-        text(o.org, `${w}.org`, { max: 120 });
-        text(o.initials, `${w}.initials`, { max: 4 });
-        flag(o.published, `${w}.published`);
       } else if (key === "stack") {
         text(o.title, `${w}.title`, { required: true, max: 120 });
         strings(o.items, `${w}.items`, 80);
