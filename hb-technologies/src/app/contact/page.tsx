@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ConsultationForm } from "@/components/ConsultationForm";
@@ -5,49 +6,49 @@ import { WhatsAppLink } from "@/components/WhatsAppLink";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { WHATSAPP_DEFAULT_MESSAGE } from "@/lib/whatsapp";
 import { loadSiteContent } from "@/lib/content";
-import { buildContactPageJsonLd, buildSchemaGraph, createPageMetadata } from "@/lib/seo";
+import { buildContactPageJsonLd, buildSchemaGraph } from "@/lib/seo";
+import { createManagedMetadata, pageSeo } from "@/lib/page-seo";
 import marketing from "@/styles/marketing.module.css";
 
 export const revalidate = 0;
 
-export const metadata = createPageMetadata({
+const SEO_FALLBACK = {
   title: "Contact Our Engineering Team",
   description:
     "Contact VIZIA Technologies to discuss secure software, AI automation, cyber security, IoT, or enterprise infrastructure projects.",
-  path: "/contact",
-  imageLabel: "Contact engineering",
-  keywords: [
-    "contact VIZIA Technologies",
-    "software consultation",
-    "cyber security consultation",
-    "AI project consultation",
-  ],
-});
+};
 
-const contactSchema = buildSchemaGraph([
-  buildContactPageJsonLd({
-    name: "Contact Our Engineering Team",
-    description:
-      "Contact VIZIA Technologies to discuss secure software, AI automation, cyber security, IoT, or enterprise infrastructure projects.",
+export async function generateMetadata(): Promise<Metadata> {
+  return createManagedMetadata(await loadSiteContent(), "contact", {
+    ...SEO_FALLBACK,
     path: "/contact",
-  }),
-]);
+    imageLabel: "Contact engineering",
+    keywords: [
+      "contact VIZIA Technologies",
+      "software consultation",
+      "cyber security consultation",
+      "AI project consultation",
+    ],
+  });
+}
 
 export default async function ContactPage() {
   const c = await loadSiteContent();
   const CONTACT_EMAIL = c.contact.email;
   const CONTACT_PHONES = c.contact.phones;
+  const page = c.contact_page;
+  const seo = pageSeo(c, "contact", SEO_FALLBACK);
+  const contactSchema = buildSchemaGraph([
+    buildContactPageJsonLd({ name: seo.title, description: seo.description, path: "/contact" }),
+  ]);
 
   return (
     <>
       <section className="section">
         <div className="container">
           <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Contact" }]} />
-          <h1>Contact VIZIA Technologies</h1>
-          <p className={`muted ${marketing.lead}`}>
-            Reach out to discuss your project requirements. We respond within
-            1–2 business days.
-          </p>
+          <h1>{page.heading}</h1>
+          {page.lead && <p className={`muted ${marketing.lead}`}>{page.lead}</p>}
         </div>
       </section>
 
@@ -62,9 +63,9 @@ export default async function ContactPage() {
             <div className={`card ${marketing.pad3}`}>
               <h2 className={marketing.sectionTitle}>What happens next</h2>
               <ol>
-                <li>We confirm goals, constraints, and timelines</li>
-                <li>We identify security and performance requirements</li>
-                <li>We deliver a scoped plan and delivery roadmap</li>
+                {page.next_steps.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
               </ol>
               <p className={`muted ${marketing.mt2}`}>
                 Prefer a scheduled call? <Link href="/book-consultation">Book a consultation</Link> or explore our <Link href="/services">service offerings</Link>.
@@ -94,8 +95,8 @@ export default async function ContactPage() {
                 <div className={marketing.contactItem}>
                   <p className={marketing.contactLabel}>Phone</p>
                   <ul className={marketing.phoneList}>
-                    {CONTACT_PHONES.map((phone) => (
-                      <li key={phone}>
+                    {CONTACT_PHONES.map((phone, i) => (
+                      <li key={`${phone}-${i}`}>
                         <a href={`tel:${phone.replace(/\s+/g, "")}`} className={marketing.contactValue}>
                           {phone}
                         </a>
@@ -111,6 +112,7 @@ export default async function ContactPage() {
                     message={WHATSAPP_DEFAULT_MESSAGE}
                     ariaLabel="Chat with VIZIA Technologies on WhatsApp"
                     className={marketing.mt1}
+                    number={c.contact.whatsapp}
                   />
                 </div>
               </div>
@@ -119,20 +121,15 @@ export default async function ContactPage() {
             <div className={`card ${marketing.pad3}`}>
               <h2 className={marketing.sectionTitle}>Response Time</h2>
               <ul className={marketing.responseList}>
-                <li>
-                  <strong>Email inquiries:</strong> 24–48 hours
-                </li>
-                <li>
-                  <strong>Consultation requests:</strong> Same business day
-                </li>
-                <li>
-                  <strong>Phone support:</strong> During business hours (Mon–Fri,
-                  9 AM–6 PM EAT)
-                </li>
+                {page.response_times.map((r, i) => (
+                  <li key={i}>
+                    <strong>{r.label}:</strong> {r.value}
+                  </li>
+                ))}
               </ul>
-              <p className={`muted ${marketing.mt3}`}>
-                For urgent matters, please call us directly or use WhatsApp.
-              </p>
+              {page.response_note && (
+                <p className={`muted ${marketing.mt3}`}>{page.response_note}</p>
+              )}
             </div>
           </div>
         </div>

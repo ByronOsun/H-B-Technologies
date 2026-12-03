@@ -15,7 +15,7 @@ type SeoImage =
       type?: string;
     };
 
-type PageMetadataInput = {
+export type PageMetadataInput = {
   title: string;
   description: string;
   path: string;
