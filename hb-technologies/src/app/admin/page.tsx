@@ -8,7 +8,6 @@ import type {
   WhyItem,
   IndustryItem,
   StackCategory,
-  TestimonialItem,
   TeamMember,
 } from "@/lib/content";
 
@@ -123,13 +122,6 @@ export default function AdminPage() {
       return { ...c, stack: { ...c.stack, items } };
     });
 
-  const patchTestimonial = (i: number, patch: Partial<TestimonialItem>) =>
-    mutate(c => {
-      const items = [...c.testimonials.items];
-      items[i] = { ...items[i], ...patch };
-      return { ...c, testimonials: { ...c.testimonials, items } };
-    });
-
   const patchTeamMember = (i: number, patch: Partial<TeamMember>) =>
     mutate(c => {
       const members = [...c.team.members];
@@ -138,7 +130,7 @@ export default function AdminPage() {
     });
 
   /* ── Generic list helpers (reorder, publish) for a list inside a section ── */
-  type ListKey = "deliver.cards" | "why.items" | "industries.items" | "stack.items" | "testimonials.items" | "team.members" | "about.cards" | "services_page.items";
+  type ListKey = "deliver.cards" | "why.items" | "industries.items" | "stack.items" | "team.members" | "about.cards" | "services_page.items";
   const getList = (x: SiteContent, key: ListKey): unknown[] => {
     const [sec, field] = key.split(".") as [keyof SiteContent, string];
     return ((x[sec] as unknown as Record<string, unknown[]>)[field]) ?? [];
@@ -1130,103 +1122,6 @@ export default function AdminPage() {
                         + Add item
                       </button>
                     </article>
-                  </SectionShell>
-                ))}
-              </div>
-            </SectionShell>
-          </div>
-        </section>
-
-        {/* ══ TESTIMONIALS ══════════════════════════════════════ */}
-        <section className="section sectionAlt">
-          <div className="container">
-            <span className="pill">
-              <EditableText
-                value={c.testimonials.badge}
-                onChange={v => ps("testimonials", { badge: v })}
-              />
-            </span>
-            <EditableText
-              value={c.testimonials.heading}
-              onChange={v => ps("testimonials", { heading: v })}
-              tag="h2"
-              className={pageStyles.sectionHeading}
-              multiline
-            />
-            <EditableText
-              value={c.testimonials.intro}
-              onChange={v => ps("testimonials", { intro: v })}
-              tag="p"
-              className={`muted ${pageStyles.sectionIntro}`}
-              multiline
-            />
-            <SectionShell
-              label="Testimonials"
-              onAdd={() =>
-                mutate(c => ({
-                  ...c,
-                  testimonials: {
-                    ...c.testimonials,
-                    items: [
-                      ...c.testimonials.items,
-                      { quote: "Excellent work!", name: "Client Name", org: "Company", initials: "CN" },
-                    ],
-                  },
-                }))
-              }
-              addLabel="Add testimonial"
-            >
-              <div className={pageStyles.grid3}>
-                {c.testimonials.items.map((t, i) => (
-                  <SectionShell
-                    key={i}
-                    {...itemTools("testimonials.items", i, c.testimonials.items.length, true)}
-                    label={`Testimonial ${i + 1}`}
-                    onRemove={() =>
-                      mutate(c => ({
-                        ...c,
-                        testimonials: {
-                          ...c.testimonials,
-                          items: c.testimonials.items.filter((_, idx) => idx !== i),
-                        },
-                      }))
-                    }
-                  >
-                    <figure className={`card ${pageStyles.testimonialCard}`}>
-                      <div className={pageStyles.quoteIcon}>"</div>
-                      <blockquote>
-                        <EditableText
-                          value={t.quote}
-                          onChange={v => patchTestimonial(i, { quote: v })}
-                          tag="p"
-                          className={`muted ${pageStyles.quoteText}`}
-                          multiline
-                        />
-                      </blockquote>
-                      <figcaption className={pageStyles.testimonialMeta}>
-                        <div className={pageStyles.avatar}>
-                          <EditableText
-                            value={t.initials}
-                            onChange={v => patchTestimonial(i, { initials: v })}
-                            placeholder="AB"
-                          />
-                        </div>
-                        <div>
-                          <EditableText
-                            value={t.name}
-                            onChange={v => patchTestimonial(i, { name: v })}
-                            tag="strong"
-                            className={pageStyles.testimonialName}
-                          />
-                          <EditableText
-                            value={t.org}
-                            onChange={v => patchTestimonial(i, { org: v })}
-                            tag="span"
-                            className={`muted ${pageStyles.testimonialOrg}`}
-                          />
-                        </div>
-                      </figcaption>
-                    </figure>
                   </SectionShell>
                 ))}
               </div>

@@ -7,12 +7,11 @@ import { isPublished } from "@/lib/content-schema";
 
 /**
  * Company story sections (stats, capabilities, why VIZIA, industries, stack,
- * testimonials, team, CTA). These previously lived below the homepage hero;
+ * team, CTA). These previously lived below the homepage hero;
  * the homepage is now a single-viewport landing, so they render on /about.
  * Content is still managed through site-content (admin editor / Supabase).
  */
 export default function CompanySections({ content: c }: { content: SiteContent }) {
-  const testimonials = c.testimonials.items.filter(isPublished);
   const members = c.team?.members?.filter(isPublished) ?? [];
   return (
     <>
@@ -124,38 +123,6 @@ export default function CompanySections({ content: c }: { content: SiteContent }
           </div>
         </div>
       </section>
-
-      {/* ── Testimonials — dark with pattern ── */}
-      {testimonials.length > 0 && (
-      <section className={`section sectionTech`} aria-labelledby="testimonials-heading">
-        <div className="container">
-          <AnimateIn variant="up">
-            <span className="pill">{c.testimonials.badge}</span>
-            <h2 id="testimonials-heading" className={styles.sectionHeading}>{c.testimonials.heading}</h2>
-            <p className={`muted ${styles.sectionIntro}`}>{c.testimonials.intro}</p>
-          </AnimateIn>
-          <div className={styles.grid3}>
-            {testimonials.map((t, i) => (
-              <AnimateIn key={`${t.name}-${i}`} delay={i * 120} variant="up">
-                <figure className={`card ${styles.testimonialCard} ${styles.techCard}`}>
-                  <div className={styles.quoteIcon}>&quot;</div>
-                  <blockquote>
-                    <p className={`muted ${styles.quoteText}`}>{t.quote}</p>
-                  </blockquote>
-                  <figcaption className={styles.testimonialMeta}>
-                    <div className={styles.avatar}>{t.initials}</div>
-                    <div>
-                      <strong className={styles.testimonialName}>{t.name}</strong>
-                      <span className={`muted ${styles.testimonialOrg}`}>{t.org}</span>
-                    </div>
-                  </figcaption>
-                </figure>
-              </AnimateIn>
-            ))}
-          </div>
-        </div>
-      </section>
-      )}
 
       {/* ── Team — office photo ── */}
       {c.team?.enabled && members.length > 0 && (

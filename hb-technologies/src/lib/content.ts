@@ -97,14 +97,6 @@ export interface StackCategory {
   items: string[];
 }
 
-export interface TestimonialItem {
-  quote: string;
-  name: string;
-  org: string;
-  initials: string;
-  published?: boolean;
-}
-
 export interface FooterSection {
   tagline: string;
   copyright: string;
@@ -161,12 +153,6 @@ export interface SiteContent {
     heading: string;
     intro: string;
     items: StackCategory[];
-  };
-  testimonials: {
-    badge: string;
-    heading: string;
-    intro: string;
-    items: TestimonialItem[];
   };
   cta: {
     badge: string;
