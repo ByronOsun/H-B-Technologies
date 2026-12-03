@@ -11,7 +11,6 @@ import { getSiteUrl } from "@/lib/site";
  * Public pages:
  * - /
  * - /services/*
- * - /blog/*
  * - /about
  * - /contact
  * - /book-consultation

@@ -1,6 +1,6 @@
 # VIZIA Technologies — Website
 
-Marketing website and content editor for [VIZIA Technologies](https://vizia.co.ke): service pages, blog, consultation booking, and a password-protected visual editor at `/admin`.
+Marketing website and content editor for [VIZIA Technologies](https://vizia.co.ke): service pages, consultation booking, and a password-protected visual editor at `/admin`.
 
 ## Tech stack
 
@@ -61,7 +61,7 @@ src/
     api/          Route handlers: site-content, hero-config, upload, consultation
     favicon.ico, icon.png, apple-icon.png   Browser and app icons
   components/     Shared UI (header, footer, hero, forms)
-  content/        Static service and blog content
+  content/        Static service content
   lib/            SEO, site URL, security headers, Supabase and analytics helpers
   proxy.ts        Host canonicalisation, HTTPS, rate limiting, security headers
 public/           Static assets, including the official logo (vizia-logo.png)

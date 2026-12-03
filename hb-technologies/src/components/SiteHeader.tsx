@@ -9,7 +9,6 @@ import type { NavSection } from "@/lib/content";
 const DEFAULT_NAV: NavSection = {
   links: [
     { label: "Services", href: "/services" },
-    { label: "Blog", href: "/blog" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
   ],

@@ -1,5 +1,6 @@
 import type { HeroConfig } from "@/components/HeroSection";
 import { getSiteUrl } from "@/lib/site";
+import { isRemovedRoute } from "@/lib/url-governance";
 
 /* ── Types ────────────────────────────────────────────────────────── */
 
@@ -154,7 +155,23 @@ function getSupabaseAdmin() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
+/** Stored content (Supabase) may still link to sections that were removed. */
+function withoutRemovedRoutes(content: SiteContent): SiteContent {
+  if (!content?.nav?.links) return content;
+  return {
+    ...content,
+    nav: {
+      ...content.nav,
+      links: content.nav.links.filter((l) => !isRemovedRoute(l.href)),
+    },
+  };
+}
+
 export async function loadSiteContent(): Promise<SiteContent> {
+  return withoutRemovedRoutes(await loadStoredSiteContent());
+}
+
+async function loadStoredSiteContent(): Promise<SiteContent> {
   // Try Supabase DB first (production)
   try {
     const supabase = getSupabaseAdmin();

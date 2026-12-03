@@ -14,7 +14,6 @@ const CONTACT_EMAIL = "htechnob@gmail.com";
 
 const footerLinks = [
   { href: "/services", label: "Services" },
-  { href: "/blog", label: "Blog" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
   { href: "/book-consultation", label: "Book Consultation" },

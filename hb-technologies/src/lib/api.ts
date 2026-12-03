@@ -2,20 +2,6 @@ type ApiResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: string; status?: number };
 
-export type BlogPostSummary = {
-  id?: number;
-  slug: string;
-  title: string;
-  excerpt: string;
-  featured_image?: string;
-  author?: string;
-  created_at?: string | null;
-};
-
-export type BlogPostDetail = BlogPostSummary & {
-  content: string;
-};
-
 export type ServiceSummary = {
   id?: number;
   slug: string;
@@ -126,22 +112,6 @@ export async function apiHealthCheck(): Promise<ApiResult<{ ok: boolean }>> {
   } catch {
     return { ok: false, error: "Network error." };
   }
-}
-
-export async function getBlogPosts(options?: {
-  revalidate?: number;
-}): Promise<ApiResult<BlogPostSummary[]>> {
-  return getJson<BlogPostSummary[]>("/blog", {
-    revalidate: options?.revalidate ?? 60,
-  });
-}
-
-export async function getBlogPost(slug: string, options?: {
-  revalidate?: number;
-}): Promise<ApiResult<BlogPostDetail>> {
-  return getJson<BlogPostDetail>(`/blog/${encodeURIComponent(slug)}`, {
-    revalidate: options?.revalidate ?? 60,
-  });
 }
 
 export async function getServices(options?: {

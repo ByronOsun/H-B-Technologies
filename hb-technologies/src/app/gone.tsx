@@ -54,9 +54,6 @@ export default function Gone() {
               <Link href="/services">View our current services</Link>
             </li>
             <li>
-              <Link href="/blog">Read our latest articles</Link>
-            </li>
-            <li>
               <Link href="/about">Learn about VIZIA Technologies</Link>
             </li>
             <li>

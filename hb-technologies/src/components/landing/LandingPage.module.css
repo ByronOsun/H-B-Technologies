@@ -1,0 +1,546 @@
+/* ─── VIZIA Landing — single-viewport composition ───────────────────────────
+   Layout: header / stage. The stage holds the hero visual (flexible row) and
+   the bottom band (headline + "Explore VIZIA"). Every size is viewport-aware
+   so the whole page fits in 100dvh without scrolling.                        */
+
+.landing {
+  --gutter: clamp(16px, 3.4vw, 56px);
+  --pad-y: clamp(12px, 2.6dvh, 32px);
+
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(4px, 1.4dvh, 16px);
+  height: 100vh;
+  height: 100dvh;
+  padding:
+    max(var(--pad-y), env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right), calc((100% - 1520px) / 2))
+    max(var(--pad-y), env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left), calc((100% - 1520px) / 2));
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* soft brand glow behind the doorway */
+.landing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 50% at 54% 38%, rgba(200, 16, 46, 0.16), transparent 70%),
+    radial-gradient(40% 30% at 0% 100%, rgba(200, 16, 46, 0.08), transparent 70%);
+  pointer-events: none;
+}
+
+/* ─── Header ──────────────────────────────────────────────────────────────── */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  animation: landingFade 0.6s var(--ease-out) both;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: opacity 0.2s;
+}
+
+.brand:hover {
+  opacity: 0.85;
+  text-decoration: none;
+}
+
+.logo {
+  width: auto;
+  height: clamp(32px, 5.6dvh, 46px);
+}
+
+.wordmark {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.wordName {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(17px, 2.6dvh, 22px);
+  letter-spacing: 0.06em;
+}
+
+.wordV {
+  color: var(--red);
+}
+
+.wordSub {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.contact {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1.4vw, 20px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contactLink,
+.contact .whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.25s var(--ease-out);
+}
+
+.contactLink:hover,
+.contact .whatsapp:hover {
+  color: var(--color-text);
+  background: none;
+  text-decoration: none;
+  transform: none;
+}
+
+.contactIcon,
+.contact .whatsapp svg {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-border-red);
+  border-radius: 50%;
+  color: var(--color-text);
+  transition: border-color 0.25s var(--ease-out), background-color 0.25s var(--ease-out);
+}
+
+.contact .whatsapp svg {
+  padding: 8px;
+  color: #25d366;
+}
+
+.contactLink:hover .contactIcon,
+.contact .whatsapp:hover svg {
+  border-color: var(--red);
+  background: var(--red-subtle);
+}
+
+/* ─── Stage ───────────────────────────────────────────────────────────────── */
+
+.stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: clamp(8px, 2dvh, 28px);
+  min-height: 0;
+}
+
+.visual {
+  position: relative;
+  min-height: 0;
+  margin-inline: calc(var(--gutter) * -0.5);
+  animation: visualIn 1s var(--ease-out) 0.1s both;
+}
+
+.visualImg {
+  object-fit: contain;
+  object-position: center 55%;
+}
+
+/* ─── Bottom band ─────────────────────────────────────────────────────────── */
+
+.bottom {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  grid-template-areas: "nav copy";
+  align-items: end;
+  gap: clamp(28px, 5vw, 96px);
+}
+
+.copy {
+  grid-area: copy;
+  min-width: 0;
+  animation: landingUp 0.8s var(--ease-out) 0.25s both;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 clamp(6px, 1.4dvh, 14px);
+  max-width: none;
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 28px;
+  height: 2px;
+  flex: none;
+  background: var(--red);
+}
+
+.headline {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(30px, min(4.7vw, 7.6dvh), 84px);
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.accent {
+  color: var(--red-light);
+}
+
+.support {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 40px);
+  margin-top: clamp(10px, 2dvh, 22px);
+}
+
+.sub {
+  margin: 0;
+  max-width: 54ch;
+  color: var(--color-muted);
+  font-size: clamp(13px, 1.9dvh, 16px);
+  line-height: 1.55;
+}
+
+.cta {
+  flex: none;
+  gap: 10px;
+}
+
+/* ─── Explore VIZIA ───────────────────────────────────────────────────────── */
+
+.explore {
+  grid-area: nav;
+  min-width: 0;
+  animation: landingFade 0.8s var(--ease-out) 0.35s both;
+}
+
+.exploreTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 clamp(4px, 1dvh, 10px);
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: clamp(18px, 2.6dvh, 22px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.exploreList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.exploreList li {
+  border-bottom: 1px solid var(--color-border);
+  animation: landingUp 0.6s var(--ease-out) both;
+  animation-delay: calc(0.45s + var(--i, 0) * 0.06s);
+}
+
+.exploreLink {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: clamp(36px, 5.4dvh, 46px);
+  padding: 0 6px 0 2px;
+  color: var(--color-muted);
+  font-family: var(--font-heading);
+  font-size: clamp(15px, 2.2dvh, 18px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  border-radius: 6px;
+  transition: color 0.25s var(--ease-out), background-color 0.25s var(--ease-out);
+}
+
+.bullet {
+  width: 7px;
+  height: 7px;
+  background: var(--red);
+  border-radius: 1px;
+  transition: width 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+}
+
+.exploreLabel {
+  transition: transform 0.3s var(--ease-out);
+}
+
+.arrow {
+  color: var(--color-subtle);
+  transition: transform 0.3s var(--ease-out), color 0.3s var(--ease-out);
+}
+
+.exploreLink:hover,
+.exploreLink:focus-visible {
+  color: var(--color-text);
+  background: var(--red-subtle);
+  text-decoration: none;
+}
+
+.exploreLink:hover .bullet,
+.exploreLink:focus-visible .bullet {
+  width: 18px;
+  box-shadow: 0 0 12px var(--red-glow);
+}
+
+.exploreLink:hover .exploreLabel,
+.exploreLink:focus-visible .exploreLabel {
+  transform: translateX(3px);
+}
+
+.exploreLink:hover .arrow,
+.exploreLink:focus-visible .arrow {
+  color: var(--red-light);
+  transform: translateX(4px);
+}
+
+.exploreLink:active {
+  background: rgba(200, 16, 46, 0.18);
+}
+
+.exploreLink[aria-current="page"] {
+  color: var(--color-text);
+}
+
+/* ─── Animations ──────────────────────────────────────────────────────────── */
+
+@keyframes landingFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes landingUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes visualIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top,
+  .visual,
+  .copy,
+  .explore,
+  .exploreList li {
+    animation: none;
+  }
+}
+
+/* ─── Laptop / small desktop ──────────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+  .contactText {
+    display: none;
+  }
+  .contact .whatsapp span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .contactLink,
+  .contact .whatsapp {
+    justify-content: center;
+    min-width: 44px;
+  }
+  .support {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ─── Tablet & phone portrait: stack copy above a two-column list ─────────── */
+
+@media (max-width: 860px) and (orientation: portrait), (max-width: 640px) {
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "copy"
+      "nav";
+    gap: clamp(12px, 2.4dvh, 28px);
+  }
+
+  .headline {
+    max-width: 20ch;
+    font-size: clamp(27px, min(7.4vw, 5.8dvh), 60px);
+  }
+
+  .exploreList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+
+  .exploreList li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .visual {
+    margin-inline: calc(var(--gutter) * -1);
+  }
+
+  .visualImg {
+    object-position: center;
+  }
+}
+
+/* phones: the list already links to the consultation page, so the copy
+   tightens to headline + call to action */
+@media (max-width: 560px) {
+  .sub {
+    display: none;
+  }
+  .support {
+    margin-top: clamp(8px, 1.6dvh, 14px);
+  }
+  .cta {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 14px;
+  }
+  .eyebrow {
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+  }
+  .eyebrow::before {
+    display: none;
+  }
+  .exploreList {
+    column-gap: 14px;
+  }
+  .exploreLink {
+    min-height: clamp(38px, 5.6dvh, 44px);
+    gap: 8px;
+    font-size: 15px;
+  }
+}
+
+/* short portrait phones (e.g. 320×568, or 375×667 with browser chrome) */
+@media (max-width: 560px) and (max-height: 640px) {
+  .support {
+    display: none;
+  }
+  .eyebrow {
+    display: none;
+  }
+}
+
+/* ─── Short landscape screens (phones on their side, small laptops) ───────── */
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .stage {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: stretch;
+  }
+
+  .visual {
+    margin-inline: calc(var(--gutter) * -0.5) 0;
+  }
+
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "copy"
+      "nav";
+    align-content: center;
+    gap: clamp(8px, 2.4dvh, 18px);
+  }
+
+  .headline {
+    font-size: clamp(22px, min(3.6vw, 8dvh), 44px);
+  }
+
+  .sub,
+  .eyebrow {
+    display: none;
+  }
+
+  .support {
+    margin-top: 10px;
+  }
+
+  .cta {
+    min-height: 40px;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+
+  .exploreTitle {
+    font-size: 16px;
+  }
+
+  .exploreList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+
+  .exploreList li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .exploreLink {
+    min-height: clamp(32px, 8dvh, 40px);
+    font-size: 14px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 400px) {
+  .support {
+    display: none;
+  }
+}
+
+/* ─── Fallback for viewports too small to hold the composition ───────────── */
+
+@media (max-height: 299px), (max-width: 279px) {
+  .landing {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .visual {
+    min-height: 160px;
+  }
+}
