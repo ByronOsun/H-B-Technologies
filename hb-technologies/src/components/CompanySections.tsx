@@ -3,6 +3,7 @@ import AnimateIn from "@/components/AnimateIn";
 import TeamCard from "@/components/TeamCard";
 import styles from "@/app/page.module.css";
 import type { SiteContent } from "@/lib/content";
+import { isPublished } from "@/lib/content-schema";
 
 /**
  * Company story sections (stats, capabilities, why VIZIA, industries, stack,
@@ -11,6 +12,8 @@ import type { SiteContent } from "@/lib/content";
  * Content is still managed through site-content (admin editor / Supabase).
  */
 export default function CompanySections({ content: c }: { content: SiteContent }) {
+  const testimonials = c.testimonials.items.filter(isPublished);
+  const members = c.team?.members?.filter(isPublished) ?? [];
   return (
     <>
       {/* ── Stats ticker ── */}
@@ -123,6 +126,7 @@ export default function CompanySections({ content: c }: { content: SiteContent }
       </section>
 
       {/* ── Testimonials — dark with pattern ── */}
+      {testimonials.length > 0 && (
       <section className={`section sectionTech`} aria-labelledby="testimonials-heading">
         <div className="container">
           <AnimateIn variant="up">
@@ -131,8 +135,8 @@ export default function CompanySections({ content: c }: { content: SiteContent }
             <p className={`muted ${styles.sectionIntro}`}>{c.testimonials.intro}</p>
           </AnimateIn>
           <div className={styles.grid3}>
-            {c.testimonials.items.map((t, i) => (
-              <AnimateIn key={t.name} delay={i * 120} variant="up">
+            {testimonials.map((t, i) => (
+              <AnimateIn key={`${t.name}-${i}`} delay={i * 120} variant="up">
                 <figure className={`card ${styles.testimonialCard} ${styles.techCard}`}>
                   <div className={styles.quoteIcon}>&quot;</div>
                   <blockquote>
@@ -151,9 +155,10 @@ export default function CompanySections({ content: c }: { content: SiteContent }
           </div>
         </div>
       </section>
+      )}
 
       {/* ── Team — office photo ── */}
-      {c.team?.enabled && (
+      {c.team?.enabled && members.length > 0 && (
         <section className={`section ${styles.photoBg} ${styles.teamSection}`} aria-labelledby="team-heading">
           <div className="container">
             <AnimateIn variant="up">
@@ -162,8 +167,8 @@ export default function CompanySections({ content: c }: { content: SiteContent }
               <p className={`muted ${styles.sectionIntro}`}>{c.team.intro}</p>
             </AnimateIn>
             <div className={styles.teamGrid}>
-              {c.team.members.map((m, i) => (
-                <AnimateIn key={m.name} delay={i * 100} variant="up">
+              {members.map((m, i) => (
+                <AnimateIn key={`${m.name}-${i}`} delay={i * 100} variant="up">
                   <TeamCard member={m} />
                 </AnimateIn>
               ))}

@@ -1,8 +1,12 @@
 import type { MetadataRoute } from "next";
 
 import { loadSiteContent } from "@/lib/content";
+import { isPublished } from "@/lib/content-schema";
 import { getSiteUrl } from "@/lib/site";
 import { cleanPathname, getCanonicalServiceSlug } from "@/lib/url-governance";
+
+/** Built per request so services added, hidden or removed in the editor show up immediately. */
+export const dynamic = "force-dynamic";
 
 /**
  * Production XML Sitemap for VIZIA Technologies
@@ -72,6 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const serviceSlugs = Array.from(
     new Set(
       siteContent.services_page.items
+        .filter(isPublished)
         .map((s) => getCanonicalServiceSlug(s.slug))
         .filter(Boolean)
     )
