@@ -16,16 +16,24 @@ function getIncomingOrigin(req: Request) {
   }
 }
 
+/** The visitor's IP as seen by our edge (first X-Forwarded-For hop). */
+function getVisitorIp(req: Request) {
+  const forwarded = req.headers.get("x-forwarded-for");
+  const first = forwarded?.split(",")[0]?.trim();
+  return first || req.headers.get("x-real-ip") || "";
+}
+
+const UNAVAILABLE_MESSAGE =
+  "We couldn't send your request right now. Please try again shortly, or reach us on WhatsApp or by email.";
+
 export async function POST(req: Request) {
   const backend = getBackendApiUrl();
   if (!backend) {
+    // Configuration detail goes to the server log, not to visitors.
+    console.error("[consultation] API_URL is not configured; submissions cannot be delivered.");
     return NextResponse.json(
-      {
-        error: "API_URL_NOT_CONFIGURED",
-        message:
-          "Server is missing API_URL. Set API_URL (recommended) or NEXT_PUBLIC_API_URL in your deployment environment.",
-      },
-      { status: 500 }
+      { error: "SERVICE_UNAVAILABLE", message: UNAVAILABLE_MESSAGE },
+      { status: 503 }
     );
   }
 
@@ -45,6 +53,7 @@ export async function POST(req: Request) {
   }
 
   const siteOrigin = getIncomingOrigin(req);
+  const visitorIp = getVisitorIp(req);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12_000);
 
@@ -54,8 +63,13 @@ export async function POST(req: Request) {
       headers: {
         "Content-Type": "application/json",
         "User-Agent": "hb-technologies-frontend/1.0",
+        // With the shared secret the API trusts X-Client-IP, so rate limits and
+        // audit records apply to the visitor rather than to this server.
         ...(process.env.INTERNAL_API_SECRET
-          ? { "X-Internal-Secret": process.env.INTERNAL_API_SECRET }
+          ? {
+              "X-Internal-Secret": process.env.INTERNAL_API_SECRET,
+              ...(visitorIp ? { "X-Client-IP": visitorIp } : {}),
+            }
           : {}),
         ...(siteOrigin
           ? {
@@ -76,8 +90,14 @@ export async function POST(req: Request) {
         "content-type": res.headers.get("content-type") ?? "text/plain",
       },
     });
-  } catch {
-    return NextResponse.json({ error: "UPSTREAM_UNAVAILABLE" }, { status: 502 });
+  } catch (error) {
+    console.error(
+      `[consultation] upstream request failed: ${error instanceof Error ? error.name : "unknown"}`
+    );
+    return NextResponse.json(
+      { error: "UPSTREAM_UNAVAILABLE", message: UNAVAILABLE_MESSAGE },
+      { status: 502 }
+    );
   } finally {
     clearTimeout(timeout);
   }
