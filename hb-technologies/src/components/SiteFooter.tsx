@@ -2,34 +2,10 @@ import Link from "next/link";
 import Image from "next/image";
 import styles from "./SiteFooter.module.css";
 import { WhatsAppLink } from "./WhatsAppLink";
+import type { SiteContent } from "@/lib/content";
 
-const CONTACT_PHONES = [
-  "+254 113 747 654",
-  "+254 724 121 679",
-  "+254 797 749 346",
-  "+254 785 773 554",
-];
-
-const CONTACT_EMAIL = "viziatechnologies@gmail.com";
-
-const footerLinks = [
-  { href: "/services", label: "Services" },
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
-  { href: "/book-consultation", label: "Book Consultation" },
-  { href: "/privacy-policy", label: "Privacy Policy" },
-];
-
-const serviceLinks = [
-  { href: "/services/web-development", label: "Web Development" },
-  { href: "/services/cyber-security", label: "Cyber Security" },
-  { href: "/services/artificial-intelligence", label: "AI & ML" },
-  { href: "/services/iot-solutions", label: "IoT Solutions" },
-  { href: "/services/smart-cctv-installation", label: "Smart CCTV" },
-  { href: "/services/network-engineering", label: "Network Engineering" },
-];
-
-export function SiteFooter() {
+export function SiteFooter({ content }: { content: SiteContent }) {
+  const { footer, contact } = content;
   return (
     <footer className={styles.footer}>
       {/* Red accent line */}
@@ -54,19 +30,18 @@ export function SiteFooter() {
           </Link>
 
           <p className={styles.tagline}>
-            Secure-by-design engineering, AI-driven automation, and
-            enterprise-grade infrastructure — built for teams that cannot afford downtime.
+            {footer.tagline}
           </p>
 
           <div className={styles.contact}>
             <p className={styles.contactLabel}>Get in touch</p>
             <div className={styles.contactLinks}>
-              <a href={`mailto:${CONTACT_EMAIL}`} className={styles.contactLink}>
-                {CONTACT_EMAIL}
+              <a href={`mailto:${contact.email}`} className={styles.contactLink}>
+                {contact.email}
               </a>
-              {CONTACT_PHONES.map((phone) => (
+              {contact.phones.map((phone, i) => (
                 <a
-                  key={phone}
+                  key={`${phone}-${i}`}
                   href={`tel:${phone.replace(/\s+/g, "")}`}
                   className={styles.contactLink}
                 >
@@ -78,12 +53,13 @@ export function SiteFooter() {
                 ariaLabel="Chat with VIZIA Technologies on WhatsApp"
                 className={styles.contactLink}
                 variant="inline"
+                number={contact.whatsapp}
               />
             </div>
           </div>
 
           <p className={styles.meta}>
-            © {new Date().getFullYear()} VIZIA Technologies. All rights reserved.
+            © {new Date().getFullYear()} {footer.copyright}
           </p>
         </div>
 
@@ -91,8 +67,8 @@ export function SiteFooter() {
         <div>
           <h2 className={styles.colHeading}>Company</h2>
           <nav aria-label="Footer company" className={styles.linkList}>
-            {footerLinks.map((l) => (
-              <Link key={l.href} href={l.href} className={styles.link}>
+            {footer.company_links.map((l, i) => (
+              <Link key={`${l.href}-${i}`} href={l.href} className={styles.link}>
                 {l.label}
               </Link>
             ))}
@@ -103,8 +79,8 @@ export function SiteFooter() {
         <div>
           <h2 className={styles.colHeading}>Services</h2>
           <nav aria-label="Footer services" className={styles.linkList}>
-            {serviceLinks.map((l) => (
-              <Link key={l.href} href={l.href} className={styles.link}>
+            {footer.service_links.map((l, i) => (
+              <Link key={`${l.href}-${i}`} href={l.href} className={styles.link}>
                 {l.label}
               </Link>
             ))}
