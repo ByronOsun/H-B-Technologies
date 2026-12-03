@@ -15,7 +15,7 @@ function getSupabaseAdmin() {
 }
 
 function revalidateAllPages() {
-  const paths = ["/", "/services", "/about", "/contact", "/blog"];
+  const paths = ["/", "/services", "/about", "/contact"];
   for (const p of paths) revalidatePath(p);
   revalidatePath("/services/[slug]", "page");
 }

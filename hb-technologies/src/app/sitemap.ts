@@ -1,7 +1,5 @@
 import type { MetadataRoute } from "next";
 
-import { blogPosts as staticBlogPosts } from "@/content/blog";
-import { getBlogPosts } from "@/lib/api";
 import { loadSiteContent } from "@/lib/content";
 import { getSiteUrl } from "@/lib/site";
 import { cleanPathname, getCanonicalServiceSlug } from "@/lib/url-governance";
@@ -14,7 +12,6 @@ import { cleanPathname, getCanonicalServiceSlug } from "@/lib/url-governance";
  * Excludes (by design):
  * - /admin (marked noindex)
  * - /api/* (API routes)
- * - /blog/external/* (marked noindex, follow - external content)
  * - /og (image generation route, not a page)
  * - /not-found (error page)
  *
@@ -22,13 +19,10 @@ import { cleanPathname, getCanonicalServiceSlug } from "@/lib/url-governance";
  * - Homepage: 1.0 (highest)
  * - Services index: 0.8
  * - Service details: 0.8
- * - Blog index: 0.7
- * - Blog posts: 0.6
  * - About, Contact, Book: 0.7
  *
  * Change frequency:
  * - Services: monthly (change when service offerings update)
- * - Blog: monthly (change when new posts added)
  * - Static pages: weekly (change when content updated)
  * - Homepage: weekly (stats, testimonials, hero rotate)
  */
@@ -45,7 +39,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }> = [
     { path: "", priority: 1.0, changeFrequency: "weekly" }, // Homepage with hero video
     { path: "/services", priority: 0.8, changeFrequency: "monthly" }, // Services index
-    { path: "/blog", priority: 0.7, changeFrequency: "weekly" }, // Blog index with featured images
     { path: "/about", priority: 0.7, changeFrequency: "monthly" },
     { path: "/contact", priority: 0.7, changeFrequency: "yearly" },
     { path: "/book-consultation", priority: 0.7, changeFrequency: "yearly" },
@@ -73,10 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Dynamic routes: prefer API (Supabase-backed) but keep a safe static fallback.
   // Note: sitemap runs server-side; keep failures non-fatal.
-  const [siteContent, blogRes] = await Promise.all([
-    loadSiteContent(),
-    getBlogPosts({ revalidate: 3600 }),
-  ]);
+  const siteContent = await loadSiteContent();
 
   // Service detail pages
   const serviceSlugs = Array.from(
@@ -94,24 +84,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // Blog post pages must exist in the static catalog; external and unknown API records are excluded.
-  const indexableBlogSlugs = new Set(staticBlogPosts.map((post) => post.slug));
-  const blogPosts = blogRes.ok
-    ? blogRes.data
-    : staticBlogPosts.map((p) => ({ slug: p.slug, created_at: p.date }));
-
-  for (const p of blogPosts) {
-    if (!indexableBlogSlugs.has(p.slug)) continue;
-
-    const parsedDate = p.created_at ? new Date(p.created_at) : undefined;
-    addEntry(`/blog/${p.slug}`, {
-      ...(parsedDate && !Number.isNaN(parsedDate.getTime())
-        ? { lastModified: parsedDate }
-        : {}),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    });
-  }
 
   return entries;
 }

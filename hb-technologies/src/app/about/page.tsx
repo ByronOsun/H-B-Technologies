@@ -1,6 +1,7 @@
 import { loadSiteContent, type AboutCard } from "@/lib/content";
 import { buildAboutPageJsonLd, buildSchemaGraph, createPageMetadata } from "@/lib/seo";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import CompanySections from "@/components/CompanySections";
 import marketing from "@/styles/marketing.module.css";
 
 export const metadata = createPageMetadata({
@@ -38,6 +39,7 @@ export default async function AboutPage() {
   }
 
   return (
+    <>
     <section className="section">
       <div className="container">
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "About" }]} />
@@ -57,6 +59,8 @@ export default async function AboutPage() {
         />
       </div>
     </section>
+    <CompanySections content={c} />
+    </>
   );
 }
 

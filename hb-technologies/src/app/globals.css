@@ -207,6 +207,24 @@ body::before {
   z-index: 0;
 }
 
+/* Landing page (/) is a single-viewport composition: lock document scroll.
+   Internal pages never render [data-landing-page], so they scroll normally.
+   Extremely small viewports fall back to scrolling rather than clipping. */
+html:has([data-landing-page]),
+html:has([data-landing-page]) body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+@media (max-height: 299px), (max-width: 279px) {
+  html:has([data-landing-page]),
+  html:has([data-landing-page]) body {
+    height: auto;
+    overflow: auto;
+  }
+}
+
 /* Ensure page content sits above the body::before */
 #__next, main { position: relative; z-index: 1; }
 

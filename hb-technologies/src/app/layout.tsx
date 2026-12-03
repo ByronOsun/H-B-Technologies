@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import ScrollProgress from "@/components/ScrollProgress";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { CookieConsent } from "@/components/CookieConsent";
+import { HideOnLanding } from "@/components/RouteChrome";
 import { siteConfig } from "@/lib/site";
 import { loadSiteContent } from "@/lib/content";
 import { buildOrganizationJsonLd, buildSchemaGraph, buildWebsiteJsonLd, createRootMetadata } from "@/lib/seo";
@@ -41,18 +42,25 @@ export default async function RootLayout({
   const siteContent = await loadSiteContent();
   return (
     <html lang={siteConfig.language} className={`${inter.variable} ${rajdhani.variable}`}>
-      <body>
+      {/* Browser extensions (e.g. Grammarly) inject attributes on <body> before
+          hydration; this ignores attribute diffs on this element only. */}
+      <body suppressHydrationWarning>
         <AnalyticsProvider>
           <a className="skipLink" href="#main-content">
             Skip to content
           </a>
-          <ScrollProgress />
-          <SiteHeader nav={siteContent.nav} />
+          <HideOnLanding>
+            <ScrollProgress />
+            <SiteHeader nav={siteContent.nav} />
+          </HideOnLanding>
           <main id="main-content" className="main">
             {children}
           </main>
-          <SiteFooter />
-          <FloatingWhatsAppButton />
+          {/* The landing page carries its own header, contacts and navigation */}
+          <HideOnLanding>
+            <SiteFooter />
+            <FloatingWhatsAppButton />
+          </HideOnLanding>
           <CookieConsent />
 
           <script

@@ -13,7 +13,7 @@ import {
 } from "@/lib/security";
 import {
   getCleanPathname,
-  isLegacyEncodedExternalBlogPath,
+  isRemovedRoute,
   shouldCleanPathname,
 } from "@/lib/url-governance";
 
@@ -91,7 +91,7 @@ function createRedirect(
 
 function legacyGoneResponse(): NextResponse {
   const response = new NextResponse(
-    "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex, nofollow\"><title>410 Gone</title></head><body><main><h1>410 Gone</h1><p>This duplicate external article URL has been removed.</p><p><a href=\"/\">Return home</a></p></main></body></html>",
+    "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex, nofollow\"><title>410 Gone</title></head><body><main><h1>410 Gone</h1><p>This page has been permanently removed.</p><p><a href=\"/\">Return home</a></p></main></body></html>",
     {
       status: 410,
       headers: {
@@ -151,7 +151,7 @@ export function proxy(request: NextRequest) {
     return redirectLoopResponse();
   }
 
-  if (isLegacyEncodedExternalBlogPath(pathname)) {
+  if (isRemovedRoute(pathname)) {
     return legacyGoneResponse();
   }
 

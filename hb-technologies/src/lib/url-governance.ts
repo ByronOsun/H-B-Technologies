@@ -27,6 +27,12 @@ export function getCleanPathname(pathname: string) {
   return cleanPathname(pathname).toLowerCase();
 }
 
-export function isLegacyEncodedExternalBlogPath(pathname: string) {
-  return cleanPathname(pathname).startsWith("/blog/external/external-");
+/** Sections permanently removed from the site; served as 410 Gone. */
+export const REMOVED_ROUTE_PREFIXES = ["/blog"] as const;
+
+export function isRemovedRoute(pathname: string) {
+  const path = cleanPathname(pathname).toLowerCase();
+  return REMOVED_ROUTE_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`)
+  );
 }
