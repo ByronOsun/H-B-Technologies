@@ -10,7 +10,7 @@ const CONTACT_PHONES = [
   "+254 785 773 554",
 ];
 
-const CONTACT_EMAIL = "htechnob@gmail.com";
+const CONTACT_EMAIL = "viziatechnologies@gmail.com";
 
 const footerLinks = [
   { href: "/services", label: "Services" },
