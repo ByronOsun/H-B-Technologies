@@ -157,13 +157,22 @@ function logSecurityEvent(event, ip, metadata = {}) {
 }
 
 function logRequestEvent(req, res, durationMs) {
+  // Uptime probes hit /health constantly; recording them adds a disk write and
+  // a database insert per probe without audit value.
+  if (req.path === "/health") return;
+
+  // Lazy require avoids a circular import (clientIp has no logger dependency,
+  // but keeping logger leaf-level protects future changes).
+  const { getClientIp } = require("./clientIp");
+  const ip = getClientIp(req);
+
   ensureLogDir();
   const logFile = getLogFile("requests");
   const entry = formatLogEntry("INFO", `${req.method} ${req.originalUrl}`, {
     requestId: req.id,
     statusCode: res.statusCode,
     durationMs,
-    ip: req.ip,
+    ip,
   });
 
   fs.appendFileSync(logFile, entry + "\n");
@@ -171,7 +180,7 @@ function logRequestEvent(req, res, durationMs) {
     requestId: req.id,
     statusCode: res.statusCode,
     durationMs,
-    ip: req.ip,
+    ip,
     method: req.method,
     path: req.originalUrl,
   });

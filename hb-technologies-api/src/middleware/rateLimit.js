@@ -1,6 +1,6 @@
 const rateLimit = require("express-rate-limit");
-const { ipKeyGenerator } = require("express-rate-limit");
 const { env } = require("../config/env");
+const { clientIpKey } = require("../utils/clientIp");
 
 /**
  * Rate limiter for consultation submissions
@@ -25,8 +25,26 @@ const consultationRateLimiter = rateLimit({
     // Don't rate limit in development
     return env.NODE_ENV === "development";
   },
-  keyGenerator: ipKeyGenerator,
+  // Per visitor, not per proxy: see utils/clientIp.js
+  keyGenerator: clientIpKey,
 });
 
-module.exports = { consultationRateLimiter };
+/** Brute-force protection for the login endpoint (applies in every environment). */
+const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: clientIpKey,
+  handler: (req, res) => {
+    res.status(429).json({
+      error: "RATE_LIMIT_EXCEEDED",
+      message: "Too many login attempts. Please try again later.",
+      retryAfter: 900,
+      requestId: req.id,
+    });
+  },
+});
+
+module.exports = { consultationRateLimiter, authRateLimiter };
 
