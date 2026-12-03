@@ -34,8 +34,16 @@ export default function SupabaseUploader({ folder, currentUrl, onUploaded, label
         body: form,
       });
 
-      const data = await res.json() as { url?: string; error?: string };
-      if (!res.ok || !data.url) throw new Error(data.error ?? 'Upload failed');
+      // The platform can reject large bodies with a non-JSON 413 before our route runs.
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        throw new Error(
+          data.error ??
+            (res.status === 413
+              ? 'File is too large to upload through the editor. Compress it or use a smaller file.'
+              : 'Upload failed')
+        );
+      }
 
       setPreview(data.url);
       setUrl(data.url);
@@ -95,7 +103,7 @@ export default function SupabaseUploader({ folder, currentUrl, onUploaded, label
           <input
             ref={inputRef}
             type="file"
-            accept="image/*,video/*"
+            accept="image/jpeg,image/png,image/gif,image/webp,image/avif,video/mp4,video/webm,video/ogg,video/quicktime"
             className={styles.hidden}
             onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
           />
