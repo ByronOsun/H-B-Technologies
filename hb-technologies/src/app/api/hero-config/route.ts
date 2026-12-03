@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import { requireAdmin } from "@/lib/admin-auth";
 
 const CONFIG_PATH = path.join(process.cwd(), "public", "hero-config.json");
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "vizia-admin";
 
 async function readConfig() {
   try {
@@ -25,10 +25,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = req.headers.get("x-admin-password");
-  if (auth !== ADMIN_PASSWORD) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const denied = requireAdmin(req);
+  if (denied) return denied;
 
   let body: unknown;
   try {
