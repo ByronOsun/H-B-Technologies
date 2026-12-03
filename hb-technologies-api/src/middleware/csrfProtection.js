@@ -1,8 +1,7 @@
 const { env } = require("../config/env");
+const { isInternalRequest } = require("../utils/clientIp");
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-
-const INTERNAL_SECRET = process.env.INTERNAL_API_SECRET;
 
 function matchesAllowedOrigin(origin) {
   if (!origin) return false;
@@ -13,7 +12,7 @@ function csrfProtection(req, res, next) {
   if (SAFE_METHODS.has(req.method)) return next();
 
   // Trust server-to-server requests from our own Next.js proxy.
-  if (INTERNAL_SECRET && req.headers["x-internal-secret"] === INTERNAL_SECRET) {
+  if (isInternalRequest(req)) {
     return next();
   }
 

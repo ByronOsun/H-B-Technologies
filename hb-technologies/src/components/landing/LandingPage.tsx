@@ -5,9 +5,9 @@ import { WhatsAppLink } from "@/components/WhatsAppLink";
 import type { NavLink, SiteContent } from "@/lib/content";
 import styles from "./LandingPage.module.css";
 
-const FALLBACK_CONTACT = {
-  email: "htechnob@gmail.com",
-  phones: ["+254 724 121 679"],
+const LANDING_CONTACT = {
+  email: "viziatechnologies@gmail.com",
+  phone: "+254 143 588 619",
 };
 
 /** Highlight the closing words of the headline in brand red. */
@@ -34,8 +34,8 @@ export default function LandingPage({ content }: { content: SiteContent }) {
   const slide = content.hero.slides[0];
   const heading = slide?.heading ?? "Build Secure, Scalable Systems That Outperform in Production.";
   const [lead, accent] = splitHeadline(heading);
-  const email = content.contact?.email || FALLBACK_CONTACT.email;
-  const phone = content.contact?.phones?.[0] || FALLBACK_CONTACT.phones[0];
+  const email = LANDING_CONTACT.email;
+  const phone = LANDING_CONTACT.phone;
   const links = exploreLinks(content);
 
   return (

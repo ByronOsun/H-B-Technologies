@@ -11,6 +11,8 @@
  * - Validate format/structure where applicable
  */
 
+import { MIN_ADMIN_PASSWORD_LENGTH } from "./admin-config";
+
 type EnvironmentVariables = {
   // Site URL (canonical production origin)
   NEXT_PUBLIC_SITE_URL?: string;
@@ -18,6 +20,11 @@ type EnvironmentVariables = {
   // Supabase Configuration
   NEXT_PUBLIC_SUPABASE_URL?: string;
   NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+
+  // Admin editor / API proxy secrets (server-only)
+  ADMIN_PASSWORD?: string;
+  INTERNAL_API_SECRET?: string;
 
   // Domain Configuration
   VIZIA_DOMAIN_NAME?: string;
@@ -57,15 +64,6 @@ function isValidUrl(url: string): boolean {
   } catch {
     return false;
   }
-}
-
-/**
- * Validate UUID format
- */
-function isValidUuid(uuid: string): boolean {
-  const uuidRegex =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  return uuidRegex.test(uuid);
 }
 
 /**
@@ -129,11 +127,29 @@ export function validateEnvironment(
       );
     }
 
-    if (!env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      errors.push("NEXT_PUBLIC_SUPABASE_ANON_KEY is required in production");
-    } else if (!isValidUuid(env.NEXT_PUBLIC_SUPABASE_ANON_KEY.split(".")[0])) {
+    // Server-side features. These are warnings rather than errors so a missing
+    // value degrades one feature instead of taking the whole site offline.
+    if (!env.SUPABASE_SERVICE_ROLE_KEY) {
       warnings.push(
-        "NEXT_PUBLIC_SUPABASE_ANON_KEY format looks unusual (may still be valid)"
+        "SUPABASE_SERVICE_ROLE_KEY is not set: managed site content, admin saves and media uploads are unavailable"
+      );
+    }
+
+    if (!env.ADMIN_PASSWORD) {
+      warnings.push("ADMIN_PASSWORD is not set: the /admin editor is disabled");
+    } else if (env.ADMIN_PASSWORD.length < MIN_ADMIN_PASSWORD_LENGTH) {
+      warnings.push(
+        `ADMIN_PASSWORD is shorter than ${MIN_ADMIN_PASSWORD_LENGTH} characters; use a long random password`
+      );
+    }
+
+    if (!env.API_URL && !env.NEXT_PUBLIC_API_URL) {
+      warnings.push(
+        "API_URL is not set: contact and consultation form submissions will fail"
+      );
+    } else if (!env.INTERNAL_API_SECRET) {
+      warnings.push(
+        "INTERNAL_API_SECRET is not set: the API cannot identify visitor IPs, so consultation rate limits apply to all visitors together"
       );
     }
 

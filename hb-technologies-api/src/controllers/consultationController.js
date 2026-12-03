@@ -8,26 +8,32 @@ const {
   logConsultationEvent,
   logSecurityEvent,
 } = require("../utils/logger");
+const { getClientIp } = require("../utils/clientIp");
 
 const DUPLICATE_CHECK_WINDOW = 5 * 60 * 1000; // 5 minutes in milliseconds
 const recentSubmissions = new Map(); // In-memory cache for duplicate detection
 
+function submissionKey(email, ip) {
+  return `${String(email).toLowerCase()}:${ip}`;
+}
+
 /**
- * Check if this is a duplicate submission
+ * Check if this email/IP pair already submitted within the window.
  * @param {string} email - Requester email
  * @param {string} ip - Client IP
  * @returns {boolean} True if duplicate detected
  */
 function isDuplicateSubmission(email, ip) {
-  const key = `${email}:${ip}`;
-  const lastSubmission = recentSubmissions.get(key);
+  const lastSubmission = recentSubmissions.get(submissionKey(email, ip));
+  return Boolean(lastSubmission && Date.now() - lastSubmission < DUPLICATE_CHECK_WINDOW);
+}
 
-  if (lastSubmission && Date.now() - lastSubmission < DUPLICATE_CHECK_WINDOW) {
-    return true;
-  }
-
-  // Record this submission
-  recentSubmissions.set(key, Date.now());
+/**
+ * Record a successfully stored submission. Called only after the insert
+ * succeeds, so a failed attempt never blocks the visitor from retrying.
+ */
+function recordSubmission(email, ip) {
+  recentSubmissions.set(submissionKey(email, ip), Date.now());
 
   // Clean up old entries every 100 submissions
   if (recentSubmissions.size > 100) {
@@ -44,16 +50,16 @@ function isDuplicateSubmission(email, ip) {
 
 async function createConsultation(req, res) {
   const payload = req.validated.body;
-  const clientIp = req.ip || req.connection.remoteAddress || "unknown";
+  const clientIp = getClientIp(req);
 
   if (!supabaseAdmin) {
     logApiError("/consultation", new Error("Supabase not configured"), {
       ip: clientIp,
     });
+    // Configuration detail is logged above; visitors get a retryable message.
     return res.status(503).json({
-      error: "SUPABASE_NOT_CONFIGURED",
-      message:
-        "Supabase is not configured on the API. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.",
+      error: "SERVICE_UNAVAILABLE",
+      message: "We couldn't save your request right now. Please try again shortly.",
       requestId: req.id,
     });
   }
@@ -75,18 +81,22 @@ async function createConsultation(req, res) {
 
   try {
     // Insert consultation into Supabase with initial tracking fields
-    const { data, error } = await supabaseAdmin.from("consultations").insert({
-      full_name: payload.name,
-      email: payload.email,
-      phone: payload.phone,
-      company: payload.company,
-      service_interest: payload.service,
-      message: payload.message,
-      source: payload.source,
-      ip_address: clientIp,
-      status: "new",
-      email_sent: false,
-    });
+    const { data, error } = await supabaseAdmin
+      .from("consultations")
+      .insert({
+        full_name: payload.name,
+        email: payload.email,
+        phone: payload.phone,
+        company: payload.company,
+        service_interest: payload.service,
+        message: payload.message,
+        source: payload.source,
+        ip_address: clientIp,
+        status: "new",
+        email_sent: false,
+      })
+      .select("id")
+      .single();
 
     if (error) {
       logApiError("/consultation", error, {
@@ -94,12 +104,41 @@ async function createConsultation(req, res) {
         requestId: req.id,
       });
 
+      // Details stay in the server log; the visitor gets a retryable message.
       return res.status(500).json({
-        error: "SUPABASE_ERROR",
-        message: error.message,
+        error: "SUBMISSION_FAILED",
+        message: "We couldn't save your request. Please try again in a moment.",
         requestId: req.id,
       });
     }
+
+    const consultationId = data?.id;
+    recordSubmission(payload.email, clientIp);
+
+    /** Update only the row created by this request. */
+    const updateThisConsultation = (fields, context) => {
+      if (!consultationId) return;
+      supabaseAdmin
+        .from("consultations")
+        .update({ ...fields, updated_at: new Date().toISOString() })
+        .eq("id", consultationId)
+        .then(
+          ({ error: updateError }) => {
+            if (updateError) {
+              logApiError(`/consultation (${context})`, updateError, {
+                consultationId,
+                requestId: req.id,
+              });
+            }
+          },
+          (updateError) => {
+            logApiError(`/consultation (${context})`, updateError, {
+              consultationId,
+              requestId: req.id,
+            });
+          }
+        );
+    };
 
     logConsultationEvent("submitted", payload, {
       ip: clientIp,
@@ -123,51 +162,25 @@ async function createConsultation(req, res) {
         if (result.sent) {
           logEmailEvent("sent", payload.email, {
             messageId: result.messageId,
-            consultationId: data?.[0]?.id,
+            consultationId,
             requestId: req.id,
           });
 
-          // Update Supabase with email send status
-          supabaseAdmin
-            .from("consultations")
-            .update({
-              email_sent: true,
-              email_sent_at: new Date().toISOString(),
-            })
-            .eq("email", payload.email)
-            .is("email_sent", false)
-            .then(() => {
-              // Email tracked successfully
-            })
-            .catch((error) => {
-              logApiError("/consultation (email status update)", error, {
-                email: payload.email,
-              });
-            });
+          updateThisConsultation(
+            { email_sent: true, email_sent_at: new Date().toISOString(), email_error: null },
+            "email status update"
+          );
         } else {
           logEmailEvent("failed", payload.email, {
             error: result.error,
-            consultationId: data?.[0]?.id,
+            consultationId,
             requestId: req.id,
           });
 
-          // Update Supabase with email error
-          supabaseAdmin
-            .from("consultations")
-            .update({
-              email_sent: false,
-              email_error: result.error,
-            })
-            .eq("email", payload.email)
-            .is("email_sent", false)
-            .then(() => {
-              // Error tracked successfully
-            })
-            .catch((error) => {
-              logApiError("/consultation (email error update)", error, {
-                email: payload.email,
-              });
-            });
+          updateThisConsultation(
+            { email_sent: false, email_error: String(result.error || "unknown").slice(0, 500) },
+            "email error update"
+          );
         }
       })
       .catch((error) => {
@@ -196,13 +209,13 @@ async function createConsultation(req, res) {
         if (result.sent) {
           logWhatsAppEvent("sent", process.env.WHATSAPP_RECIPIENT_NUMBER || "", {
             messageId: result.messageId,
-            consultationId: data?.[0]?.id,
+            consultationId,
             requestId: req.id,
           });
         } else if (!result.skipped) {
           logWhatsAppEvent("failed", process.env.WHATSAPP_RECIPIENT_NUMBER || "", {
             error: result.error,
-            consultationId: data?.[0]?.id,
+            consultationId,
             requestId: req.id,
           });
         }
@@ -234,4 +247,4 @@ async function createConsultation(req, res) {
   }
 }
 
-module.exports = { createConsultation };
+module.exports = { createConsultation, _recentSubmissions: recentSubmissions };

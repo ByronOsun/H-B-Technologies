@@ -1,5 +1,6 @@
 const { env } = require("../config/env");
 const { sendDiagnosticEmail } = require("../config/email");
+const { secretsMatch } = require("../utils/clientIp");
 
 function requireEmailTestToken(req, res, next) {
   const token = String(req.headers["x-email-test-token"] || "").trim();
@@ -12,7 +13,7 @@ function requireEmailTestToken(req, res, next) {
     });
   }
 
-  if (!token || token !== env.EMAIL_TEST_TOKEN) {
+  if (!token || !secretsMatch(token, env.EMAIL_TEST_TOKEN)) {
     return res.status(401).json({
       error: "UNAUTHORIZED",
       message: "Invalid or missing email test token.",

@@ -134,8 +134,16 @@ export function EditableImage({ src, alt = "", onChange, onTypeChange, className
         headers: { "x-admin-password": adminPassword },
         body: form,
       });
-      const data = await res.json() as { url?: string; error?: string };
-      if (!res.ok || !data.url) throw new Error(data.error ?? "Upload failed");
+      // The platform can reject large bodies with a non-JSON 413 before our route runs.
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        throw new Error(
+          data.error ??
+            (res.status === 413
+              ? "File is too large to upload through the editor. Compress it or use a smaller file."
+              : "Upload failed")
+        );
+      }
       setPreview(data.url);
       if (onTypeChange) onTypeChange(isVideo ? "video" : "image");
     } catch (err) {
@@ -184,7 +192,7 @@ export function EditableImage({ src, alt = "", onChange, onTypeChange, className
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,image/avif,image/bmp,video/mp4,video/webm,video/mov,video/ogg,video/*"
+                accept="image/jpeg,image/png,image/gif,image/webp,image/avif,video/mp4,video/webm,video/ogg,video/quicktime"
                 style={{ display: "none" }}
                 onChange={handleFile}
               />

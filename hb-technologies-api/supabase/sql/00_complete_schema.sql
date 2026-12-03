@@ -116,21 +116,8 @@ begin
   end if;
 end $$;
 
--- Public insert access for consultations
-do $$
-begin
-  if not exists (
-    select 1
-    from pg_policies
-    where schemaname = 'public'
-      and tablename = 'consultations'
-      and policyname = 'consultations_insert_public'
-  ) then
-    create policy "consultations_insert_public"
-      on public.consultations for insert
-      with check (true);
-  end if;
-end $$;
+-- Consultations: no public policies. The API validates, rate-limits and
+-- inserts with the service-role key; direct anon inserts would bypass that.
 
 -- Documentation comments
 comment on table public.consultations is 'Stores consultation requests from website contact forms';

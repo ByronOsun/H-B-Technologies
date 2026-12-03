@@ -3,9 +3,29 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import fs from "fs/promises";
 import path from "path";
+import { ADMIN_PASSWORD_HEADER, requireAdmin } from "@/lib/admin-auth";
 
 const FILE = path.join(process.cwd(), "public", "site-content.json");
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "vizia-admin";
+const MAX_CONTENT_BYTES = 1_000_000;
+
+/** Reject saves that would leave the site without the sections it renders. */
+function validateSiteContent(body: unknown): string | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return "Content must be a JSON object.";
+  }
+  const c = body as Record<string, unknown>;
+  const isObj = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v);
+  if (!isObj(c.nav) || !Array.isArray((c.nav as Record<string, unknown>).links)) {
+    return "Content is missing nav.links.";
+  }
+  if (!isObj(c.hero) || !Array.isArray((c.hero as Record<string, unknown>).slides)) {
+    return "Content is missing hero.slides.";
+  }
+  for (const key of ["about", "services_page"]) {
+    if (!isObj(c[key])) return `Content is missing the "${key}" section.`;
+  }
+  return null;
+}
 
 function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -21,9 +41,11 @@ function revalidateAllPages() {
 }
 
 export async function GET(req: NextRequest) {
-  const provided = req.headers.get("x-admin-password");
-  if (provided !== null && provided !== ADMIN_PASSWORD) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // Content is public; a supplied password is verified so the editor can use
+  // this request as its login check.
+  if (req.headers.get(ADMIN_PASSWORD_HEADER) !== null) {
+    const denied = requireAdmin(req);
+    if (denied) return denied;
   }
 
   const supabase = getSupabaseAdmin();
@@ -49,13 +71,20 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (req.headers.get("x-admin-password") !== ADMIN_PASSWORD) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const denied = requireAdmin(req);
+  if (denied) return denied;
+
+  const raw = await req.text();
+  if (raw.length > MAX_CONTENT_BYTES) {
+    return NextResponse.json({ error: "Content is too large." }, { status: 413 });
   }
 
   let body: unknown;
-  try { body = await req.json(); }
+  try { body = JSON.parse(raw); }
   catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
+
+  const invalid = validateSiteContent(body);
+  if (invalid) return NextResponse.json({ error: invalid }, { status: 422 });
 
   const supabase = getSupabaseAdmin();
 

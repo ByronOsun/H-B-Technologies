@@ -16,6 +16,8 @@
 
   /* Layout */
   --container: 1200px;
+  /* Height of the fixed site header (logo + tagline + padding) before it shrinks on scroll */
+  --header-height: 120px;
   --radius-1: 10px;
   --radius-2: 16px;
   --radius-3: 20px;
@@ -292,6 +294,18 @@ ul { padding-left: 20px; }
 
 .main {
   flex: 1;
+}
+
+/* The site header is fixed, so it does not push content down. Start the first
+   section of every inner page below it, keeping the section's normal top
+   spacing on top of that. (The landing page renders its own layout.) */
+.main > .section:first-child {
+  padding-top: calc(var(--header-height) + var(--space-4));
+}
+
+/* In-page anchors should not land underneath the fixed header either */
+html {
+  scroll-padding-top: var(--header-height);
 }
 
 .container {
