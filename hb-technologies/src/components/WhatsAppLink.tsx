@@ -8,6 +8,8 @@ type WhatsAppLinkProps = {
   ariaLabel?: string;
   target?: "_blank" | "_self";
   variant?: "button" | "inline";
+  /** WhatsApp number from site content (digits with country code). */
+  number?: string;
 };
 
 export function WhatsAppLink({
@@ -17,8 +19,9 @@ export function WhatsAppLink({
   ariaLabel = "Chat with VIZIA Technologies on WhatsApp",
   target = "_blank",
   variant = "button",
+  number,
 }: WhatsAppLinkProps) {
-  const href = getWhatsAppUrl(message);
+  const href = getWhatsAppUrl(message, number);
 
   return (
     <a

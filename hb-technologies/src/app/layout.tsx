@@ -58,8 +58,8 @@ export default async function RootLayout({
           </main>
           {/* The landing page carries its own header, contacts and navigation */}
           <HideOnLanding>
-            <SiteFooter />
-            <FloatingWhatsAppButton />
+            <SiteFooter content={siteContent} />
+            <FloatingWhatsAppButton number={siteContent.contact.whatsapp} />
           </HideOnLanding>
           <CookieConsent />
 

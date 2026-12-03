@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 
 import { services as staticServices } from "@/content/services";
 import { loadSiteContent } from "@/lib/content";
+import { isPublished } from "@/lib/content-schema";
+import BuiltinServicePage from "@/components/ServiceDetailPage";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import marketing from "@/styles/marketing.module.css";
 import {
@@ -13,6 +15,7 @@ import {
   buildServiceJsonLd,
   buildWebPageJsonLd,
   createServiceMetadata,
+  createStaticServiceMetadata,
 } from "@/lib/seo";
 
 export const revalidate = 0;
@@ -26,37 +29,45 @@ type ServiceView = {
   benefits: string[];
   case_examples: string[];
   keywords: string[];
+  seo_title?: string;
+  seo_description?: string;
 };
 
-async function resolveService(slug: string): Promise<ServiceView | null> {
-  const c = await loadSiteContent();
-  const jsonItem = c.services_page.items.find(s => s.slug === slug);
+type Resolved =
+  | { kind: "managed"; service: ServiceView }
+  | { kind: "builtin"; slug: string }
+  | null;
 
-  if (jsonItem) {
+/**
+ * Services edited in the admin editor always win. A managed service that is
+ * unpublished is not shown at all. Built-in pages (src/content/services.ts)
+ * remain only for slugs the editor does not manage.
+ */
+async function resolveService(slug: string): Promise<Resolved> {
+  const c = await loadSiteContent();
+  const item = c.services_page.items.find((s) => s.slug === slug);
+  const builtin = staticServices.find((s) => s.slug === slug);
+
+  if (item) {
+    if (!isPublished(item)) return null;
     return {
-      slug: jsonItem.slug,
-      title: jsonItem.name,
-      short_description: jsonItem.summary,
-      full_description: jsonItem.full_description,
-      technologies: jsonItem.technologies,
-      benefits: jsonItem.benefits,
-      case_examples: jsonItem.case_examples,
-      keywords: [],
+      kind: "managed",
+      service: {
+        slug: item.slug,
+        title: item.name,
+        short_description: item.summary,
+        full_description: item.full_description,
+        technologies: item.technologies ?? [],
+        benefits: item.benefits ?? [],
+        case_examples: item.case_examples ?? [],
+        keywords: item.keywords?.length ? item.keywords : builtin?.keywords ?? [],
+        seo_title: item.seo_title?.trim() || undefined,
+        seo_description: item.seo_description?.trim() || undefined,
+      },
     };
   }
 
-  const staticItem = staticServices.find(s => s.slug === slug);
-  if (!staticItem) return null;
-  return {
-    slug: staticItem.slug,
-    title: staticItem.name,
-    short_description: staticItem.summary,
-    full_description: staticItem.summary,
-    technologies: staticItem.technologies,
-    benefits: staticItem.benefits,
-    case_examples: ["Discovery and architecture workshop", "Implementation and security review", "Deployment and handover"],
-    keywords: staticItem.keywords,
-  };
+  return builtin ? { kind: "builtin", slug } : null;
 }
 
 export async function generateMetadata({
@@ -65,13 +76,15 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const service = await resolveService(slug);
-  if (!service) return {};
+  const resolved = await resolveService(slug);
+  if (!resolved) return {};
+  if (resolved.kind === "builtin") return createStaticServiceMetadata(slug);
 
+  const service = resolved.service;
   return createServiceMetadata({
     slug: service.slug,
-    title: service.title,
-    description: service.short_description,
+    title: service.seo_title ?? service.title,
+    description: service.seo_description ?? service.short_description,
     keywords: service.keywords,
   });
 }
@@ -82,12 +95,14 @@ export default async function ServiceDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const service = await resolveService(slug);
-  if (!service) notFound();
+  const resolved = await resolveService(slug);
+  if (!resolved) notFound();
+  if (resolved.kind === "builtin") return <BuiltinServicePage slug={resolved.slug} />;
+  const service = resolved.service;
 
   const siteContent = await loadSiteContent();
   const related = siteContent.services_page.items
-    .filter((s) => s.slug !== service.slug)
+    .filter((s) => s.slug !== service.slug && isPublished(s))
     .slice(0, 3)
     .map((s) => ({ slug: s.slug, title: s.name }));
 

@@ -1020,3 +1020,55 @@ li:hover .inlineRemoveBtn,
 .backBtn:hover {
   color: var(--color-text);
 }
+
+/* ── Module tabs (which public page is being edited) ── */
+.moduleTabs {
+  position: sticky;
+  top: 52px;
+  z-index: 900;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 8px var(--space-3);
+  background: rgba(17, 2, 5, .97);
+  border-bottom: 1px solid var(--color-border);
+  scrollbar-width: thin;
+}
+.moduleTab {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.moduleTab:hover { color: var(--color-text); background: rgba(255,255,255,.05); }
+.moduleTab:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.moduleTabActive { color: #fff; background: var(--red-subtle); border-color: var(--red-border); }
+
+.moduleDivider {
+  max-width: var(--container);
+  margin: var(--space-6) auto 0;
+  padding: var(--space-3);
+  border-top: 1px dashed var(--red-border);
+  text-align: center;
+}
+.moduleDivider span { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--red-light); }
+.moduleDivider p { margin: 4px 0 0; color: var(--color-muted); font-size: 14px; }
+
+.statusDetails { margin: 6px 0 0; padding-left: 18px; font-size: 13px; text-align: left; }
+
+/* Admin bar on small screens */
+@media (max-width: 640px) {
+  .adminBarInner { padding: 0 var(--space-2); gap: var(--space-1); }
+  .adminPageCrumb, .unsaved { display: none; }
+  .adminBarActions { gap: 6px; }
+  .adminBarActions > * { padding-left: 10px !important; padding-right: 10px !important; font-size: 12px !important; }
+}
+.adminBarActions > * { white-space: nowrap; }
+@media (max-width: 480px) { .hideNarrow { display: none !important; } }

@@ -278,7 +278,9 @@ export function EditableList({ items, onChange, placeholder = "Add item…", cla
 }
 
 /* ── SectionShell ──────────────────────────────────────────────────
-   Wraps a section with a labeled outline and add/remove controls.
+   Wraps a section or list item with a labeled outline and, for list items,
+   an always-visible toolbar: reorder, publish/unpublish and remove (with
+   confirmation).
 */
 interface ShellProps {
   label: string;
@@ -287,21 +289,75 @@ interface ShellProps {
   onAdd?: () => void;
   addLabel?: string;
   onRemove?: () => void;
+  /** Confirmation text shown before removing; defaults to a generic message. */
+  confirmRemove?: string;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
+  /** When provided, shows a Published / Hidden toggle. */
+  published?: boolean;
+  onTogglePublished?: () => void;
 }
 
-export function SectionShell({ label, children, className = "", onAdd, addLabel = "Add item", onRemove }: ShellProps) {
+export function SectionShell({
+  label,
+  children,
+  className = "",
+  onAdd,
+  addLabel = "Add item",
+  onRemove,
+  confirmRemove,
+  onMoveUp,
+  onMoveDown,
+  published,
+  onTogglePublished,
+}: ShellProps) {
+  const hasTools = onRemove || onMoveUp || onMoveDown || onTogglePublished;
+  const remove = () => {
+    const message = confirmRemove ?? `Remove "${label}"? It disappears from the website when you save.`;
+    if (window.confirm(message)) onRemove?.();
+  };
+  const hidden = onTogglePublished && published === false;
+
   return (
-    <div className={`${s.sectionShell} ${className}`}>
-      <div className={s.sectionShellLabel}>
-        {label}
-        {onRemove && (
-          <button type="button" className={s.sectionRemoveBtn} onClick={onRemove} title="Remove">×</button>
-        )}
-      </div>
+    <div className={`${s.sectionShell} ${hidden ? s.shellHidden : ""} ${className}`}>
+      <div className={s.sectionShellLabel}>{label}</div>
+      {hasTools && (
+        <div className={s.shellTools} role="group" aria-label={`${label} controls`}>
+          {onTogglePublished && (
+            <button
+              type="button"
+              className={`${s.shellStatus} ${hidden ? s.shellStatusOff : s.shellStatusOn}`}
+              onClick={onTogglePublished}
+              aria-pressed={!hidden}
+              title={hidden ? "Hidden from the website. Click to publish." : "Shown on the website. Click to hide."}
+            >
+              {hidden ? "Hidden" : "Published"}
+            </button>
+          )}
+          {onMoveUp && (
+            <button type="button" className={s.shellBtn} onClick={onMoveUp} aria-label={`Move ${label} earlier`} title="Move earlier">↑</button>
+          )}
+          {onMoveDown && (
+            <button type="button" className={s.shellBtn} onClick={onMoveDown} aria-label={`Move ${label} later`} title="Move later">↓</button>
+          )}
+          {onRemove && (
+            <button type="button" className={`${s.shellBtn} ${s.shellRemove}`} onClick={remove} aria-label={`Remove ${label}`} title="Remove">×</button>
+          )}
+        </div>
+      )}
       {children}
       {onAdd && (
         <button type="button" className={s.sectionAddBtn} onClick={onAdd}>+ {addLabel}</button>
       )}
     </div>
   );
+}
+
+/** Returns a copy of `list` with item `i` moved one place in `dir`. */
+export function moveItem<T>(list: T[], i: number, dir: -1 | 1): T[] {
+  const j = i + dir;
+  if (j < 0 || j >= list.length) return list;
+  const next = [...list];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
 }

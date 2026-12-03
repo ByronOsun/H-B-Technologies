@@ -5,11 +5,6 @@ import { WhatsAppLink } from "@/components/WhatsAppLink";
 import type { NavLink, SiteContent } from "@/lib/content";
 import styles from "./LandingPage.module.css";
 
-const LANDING_CONTACT = {
-  email: "viziatechnologies@gmail.com",
-  phone: "+254 143 588 619",
-};
-
 /** Highlight the closing words of the headline in brand red. */
 function splitHeadline(heading: string): [string, string] {
   const words = heading.trim().split(/\s+/);
@@ -34,8 +29,9 @@ export default function LandingPage({ content }: { content: SiteContent }) {
   const slide = content.hero.slides[0];
   const heading = slide?.heading ?? "Build Secure, Scalable Systems That Outperform in Production.";
   const [lead, accent] = splitHeadline(heading);
-  const email = LANDING_CONTACT.email;
-  const phone = LANDING_CONTACT.phone;
+  // Managed under Site settings → Contact details in the admin editor
+  const email = content.contact.email;
+  const phone = content.contact.primary_phone || content.contact.phones[0] || "";
   const links = exploreLinks(content);
 
   return (
@@ -72,21 +68,24 @@ export default function LandingPage({ content }: { content: SiteContent }) {
               <span className={styles.contactText}>{email}</span>
             </a>
           </li>
-          <li>
-            <a href={`tel:${phone.replace(/\s+/g, "")}`} className={styles.contactLink} aria-label={`Call ${phone}`}>
-              <span className={styles.contactIcon} aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z" />
-                </svg>
-              </span>
-              <span className={styles.contactText}>{phone}</span>
-            </a>
-          </li>
+          {phone && (
+            <li>
+              <a href={`tel:${phone.replace(/\s+/g, "")}`} className={styles.contactLink} aria-label={`Call ${phone}`}>
+                <span className={styles.contactIcon} aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z" />
+                  </svg>
+                </span>
+                <span className={styles.contactText}>{phone}</span>
+              </a>
+            </li>
+          )}
           <li>
             <WhatsAppLink
               label="WhatsApp"
               variant="inline"
               className={styles.whatsapp}
+              number={content.contact.whatsapp}
             />
           </li>
         </ul>

@@ -1,37 +1,42 @@
 import { loadSiteContent, type AboutCard } from "@/lib/content";
-import { buildAboutPageJsonLd, buildSchemaGraph, createPageMetadata } from "@/lib/seo";
+import type { Metadata } from "next";
+import { buildAboutPageJsonLd, buildSchemaGraph } from "@/lib/seo";
+import { createManagedMetadata, pageSeo } from "@/lib/page-seo";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import CompanySections from "@/components/CompanySections";
 import marketing from "@/styles/marketing.module.css";
 
-export const metadata = createPageMetadata({
+const SEO_FALLBACK = {
   title: "About Our Engineering Team",
   description:
     "Meet the security-first engineering team building scalable software, AI systems, cyber security solutions, and enterprise infrastructure.",
-  path: "/about",
-  imageLabel: "About VIZIA",
-  keywords: [
-    "about VIZIA Technologies",
-    "software engineering company",
-    "security-first engineering team",
-    "AI development company",
-  ],
-});
+};
+
+export async function generateMetadata(): Promise<Metadata> {
+  return createManagedMetadata(await loadSiteContent(), "about", {
+    ...SEO_FALLBACK,
+    path: "/about",
+    imageLabel: "About VIZIA",
+    keywords: [
+      "about VIZIA Technologies",
+      "software engineering company",
+      "security-first engineering team",
+      "AI development company",
+    ],
+  });
+}
 
 export const revalidate = 0;
 
-const aboutSchema = buildSchemaGraph([
-  buildAboutPageJsonLd({
-    name: "About Our Engineering Team",
-    description:
-      "Meet the security-first engineering team building scalable software, AI systems, cyber security solutions, and enterprise infrastructure.",
-    path: "/about",
-  }),
-]);
+
 
 export default async function AboutPage() {
   const c = await loadSiteContent();
   const about = c.about;
+  const seo = pageSeo(c, "about", SEO_FALLBACK);
+  const aboutSchema = buildSchemaGraph([
+    buildAboutPageJsonLd({ name: seo.title, description: seo.description, path: "/about" }),
+  ]);
 
   const pairs: [typeof about.cards[0], typeof about.cards[0] | undefined][] = [];
   for (let i = 0; i < about.cards.length; i += 2) {

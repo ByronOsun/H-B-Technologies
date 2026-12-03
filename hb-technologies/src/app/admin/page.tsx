@@ -4,7 +4,6 @@ import { useState, useCallback, useEffect } from "react";
 import type {
   SiteContent,
   AboutCard,
-  ServicePageItem,
   DeliverCard,
   WhyItem,
   IndustryItem,
@@ -13,28 +12,26 @@ import type {
   TeamMember,
 } from "@/lib/content";
 
-type AdminPage = "home" | "services" | "service-detail" | "about" | "contact";
-import type { HeroSlide } from "@/components/HeroSection";
-import { EditableText, EditableImage, SectionShell } from "./EditorComponents";
+type AdminPage = "home" | "about" | "services" | "service-detail" | "contact" | "book" | "site" | "seo";
+import { EditableText, SectionShell, moveItem } from "./EditorComponents";
+import { HomeModule, SiteModule, ContactPageModule, BookPageModule, SeoModule, ServiceSeoPanel, BuiltinServicesPanel } from "./modules";
+import { isPublished } from "@/lib/content-schema";
+import { AppearsOn } from "./FormControls";
 import SupabaseUploader from "@/components/SupabaseUploader";
 import pageStyles from "../page.module.css";
-import heroStyles from "@/components/HeroSection.module.css";
 import s from "./admin.module.css";
 
-/* ─── Defaults ──────────────────────────────────────────────────── */
+/* ─── Modules ───────────────────────────────────────────────────── */
 
-const EMPTY_SLIDE = (): HeroSlide => ({
-  id: `slide-${Date.now()}`,
-  type: "image",
-  mediaUrl: "",
-  poster: "",
-  overlayOpacity: 0.82,
-  badge: "",
-  heading: "New Headline",
-  subheading: "Supporting subheadline text goes here.",
-  ctaPrimary: { label: "Request Consultation", href: "/book-consultation" },
-  ctaSecondary: { label: "View Services", href: "/services" },
-});
+const MODULES: { id: AdminPage; label: string; hint: string }[] = [
+  { id: "home", label: "Home", hint: "Landing page headline and button" },
+  { id: "about", label: "About", hint: "About page and company sections" },
+  { id: "services", label: "Services", hint: "Service list and detail pages" },
+  { id: "contact", label: "Contact", hint: "Contact page text" },
+  { id: "book", label: "Book consultation", hint: "Booking page text" },
+  { id: "site", label: "Site settings", hint: "Navigation, contact details, footer" },
+  { id: "seo", label: "SEO", hint: "Page titles and descriptions" },
+];
 
 /* ─── Component ─────────────────────────────────────────────────── */
 
@@ -45,7 +42,9 @@ export default function AdminPage() {
   const [dirty, setDirty] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "ok" | "error">("idle");
   const [saveMsg, setSaveMsg] = useState("");
-  const [activeSlide, setActiveSlide] = useState(0);
+  const [saveDetails, setSaveDetails] = useState<string[]>([]);
+  /** Version of the stored content this editor loaded (detects concurrent saves). */
+  const [version, setVersion] = useState("");
   const [activePage, setActivePage] = useState<AdminPage>("home");
   const [selectedServiceSlug, setSelectedServiceSlug] = useState<string | null>(null);
 
@@ -68,7 +67,7 @@ export default function AdminPage() {
 
   /* Auto-clear status messages */
   useEffect(() => {
-    if (saveState === "ok" || saveState === "error") {
+    if (saveState === "ok") {
       const t = setTimeout(() => {
         setSaveState("idle");
         setSaveMsg("");
@@ -76,6 +75,14 @@ export default function AdminPage() {
       return () => clearTimeout(t);
     }
   }, [saveState]);
+
+  /* Warn before leaving with unsaved changes */
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   /* ── Core updater ── */
   const mutate = useCallback((fn: (c: SiteContent) => SiteContent) => {
@@ -86,32 +93,6 @@ export default function AdminPage() {
   /* Patch any top-level object section */
   const ps = (k: keyof SiteContent, patch: object) =>
     mutate(c => ({ ...c, [k]: { ...(c[k] as object), ...patch } }));
-
-  /* ── Slide helpers ── */
-  const patchSlide = (i: number, patch: Partial<HeroSlide>) =>
-    mutate(c => {
-      const slides = [...c.hero.slides];
-      slides[i] = { ...slides[i], ...patch };
-      return { ...c, hero: { ...c.hero, slides } };
-    });
-
-  const addSlide = () => {
-    const newIdx = content?.hero.slides.length ?? 0;
-    mutate(c => ({
-      ...c,
-      hero: { ...c.hero, slides: [...c.hero.slides, EMPTY_SLIDE()] },
-    }));
-    setActiveSlide(newIdx);
-  };
-
-  const removeSlide = (i: number) => {
-    const newLen = (content?.hero.slides.length ?? 1) - 1;
-    mutate(c => ({
-      ...c,
-      hero: { ...c.hero, slides: c.hero.slides.filter((_, idx) => idx !== i) },
-    }));
-    setActiveSlide(prev => Math.min(prev, Math.max(0, newLen - 1)));
-  };
 
   /* ── Section array patch helpers ── */
   const patchDeliverCard = (i: number, patch: Partial<DeliverCard>) =>
@@ -156,26 +137,81 @@ export default function AdminPage() {
       return { ...c, team: { ...c.team, members } };
     });
 
+  /* ── Generic list helpers (reorder, publish) for a list inside a section ── */
+  type ListKey = "deliver.cards" | "why.items" | "industries.items" | "stack.items" | "testimonials.items" | "team.members" | "about.cards" | "services_page.items";
+  const getList = (x: SiteContent, key: ListKey): unknown[] => {
+    const [sec, field] = key.split(".") as [keyof SiteContent, string];
+    return ((x[sec] as unknown as Record<string, unknown[]>)[field]) ?? [];
+  };
+  const setList = (x: SiteContent, key: ListKey, list: unknown[]): SiteContent => {
+    const [sec, field] = key.split(".") as [keyof SiteContent, string];
+    return { ...x, [sec]: { ...(x[sec] as object), [field]: list } };
+  };
+  const move = (key: ListKey, i: number, dir: -1 | 1) =>
+    mutate(x => setList(x, key, moveItem(getList(x, key), i, dir)));
+  const togglePublished = (key: ListKey, i: number) =>
+    mutate(x => setList(x, key, getList(x, key).map((it, j) => {
+      if (j !== i) return it;
+      const item = it as { published?: boolean };
+      return { ...item, published: !isPublished(item) };
+    })));
+  /** Reorder/publish props for the i-th item of a list of length n. */
+  const itemTools = (key: ListKey, i: number, n: number, publishable = false) => ({
+    onMoveUp: i > 0 ? () => move(key, i, -1) : undefined,
+    onMoveDown: i < n - 1 ? () => move(key, i, 1) : undefined,
+    ...(publishable ? {
+      published: isPublished(getList(content!, key)[i] as { published?: boolean }),
+      onTogglePublished: () => togglePublished(key, i),
+    } : {}),
+  });
+
+  /* ── Load (login and reload) ── */
+  const loadContent = async (password: string): Promise<string | null> => {
+    const res = await fetch("/api/site-content", {
+      headers: { "x-admin-password": password },
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 401) return "Incorrect password. Try again.";
+      return data.message ?? "The editor could not be opened. Please try again.";
+    }
+    setContent(data as SiteContent);
+    setVersion(res.headers.get("x-content-version") ?? "");
+    setDirty(false);
+    return null;
+  };
+
+  const reload = async () => {
+    if (dirty && !window.confirm("Discard your unsaved changes and reload the saved content?")) return;
+    setSaveState("saving");
+    setSaveDetails([]);
+    try {
+      const problem = await loadContent(pw);
+      setSaveState(problem ? "error" : "ok");
+      setSaveMsg(problem ?? "Reloaded the latest saved content.");
+    } catch {
+      setSaveState("error");
+      setSaveMsg("Network error while reloading.");
+    }
+  };
+
   /* ── Login ── */
   const login = async () => {
     setSaveState("saving");
     setSaveMsg("");
     try {
-      const res = await fetch("/api/site-content", {
-        headers: { "x-admin-password": pw },
-      });
-      if (!res.ok) {
+      const problem = await loadContent(pw);
+      if (problem) {
         setSaveState("error");
-        setSaveMsg("Incorrect password. Try again.");
+        setSaveMsg(problem);
         return;
       }
-      const data: SiteContent = await res.json();
-      setContent(data);
       setAuthed(true);
       setSaveState("idle");
     } catch {
       setSaveState("error");
-      setSaveMsg("Network error — is the dev server running?");
+      setSaveMsg("Network error. Check your connection and try again.");
     }
   };
 
@@ -184,31 +220,40 @@ export default function AdminPage() {
     if (!content) return;
     setSaveState("saving");
     setSaveMsg("");
+    setSaveDetails([]);
     try {
       const res = await fetch("/api/site-content", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "x-admin-password": pw,
+          "x-content-version": version,
         },
-        body: JSON.stringify(content, null, 2),
+        body: JSON.stringify(content),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setSaveState("error");
-        setSaveMsg(data.error ?? "Save failed.");
+        setSaveMsg(
+          res.status === 401 ? "Your session is no longer valid. Reload the page and sign in again." :
+          data.error ?? `Save failed (error ${res.status}). Nothing was changed.`
+        );
+        setSaveDetails(Array.isArray(data.details) ? data.details : []);
       } else {
+        setVersion(res.headers.get("x-content-version") ?? data.version ?? "");
         setSaveState("ok");
-        setSaveMsg("✓ Saved! Changes will appear on the live site within 30 seconds.");
+        setSaveMsg(data.source === "file"
+          ? "✓ Saved to the local content file. Refresh the site to see it."
+          : "✓ Saved. The website now shows these changes.");
         setDirty(false);
       }
     } catch {
       setSaveState("error");
-      setSaveMsg("Network error during save.");
+      setSaveMsg("Network error during save. Your changes are still here; try again.");
     }
   };
 
-  /* ══ Login screen ══════════════════════════════════════════════ */
+  /* ══ Login screen  /* ══ Login screen ══════════════════════════════════════════════ */
   if (!authed) {
     return (
       <div className={s.loginWrap}>
@@ -252,7 +297,6 @@ export default function AdminPage() {
 
   /* ── Convenience aliases ── */
   const c = content!;
-  const slide = c.hero.slides[activeSlide] ?? c.hero.slides[0];
 
   /* ══ Visual editor ═════════════════════════════════════════════ */
   return (
@@ -267,14 +311,17 @@ export default function AdminPage() {
               <span className={s.adminPageCrumb}>
                 {activePage === "service-detail"
                   ? `› Services › ${c.services_page.items.find(s => s.slug === selectedServiceSlug)?.name ?? selectedServiceSlug}`
-                  : `› ${activePage.charAt(0).toUpperCase() + activePage.slice(1)}`}
+                  : `› ${MODULES.find(m => m.id === activePage)?.label ?? activePage}`}
               </span>
             )}
           </span>
           {dirty && <span className={s.unsaved}>● Unsaved changes</span>}
           <div className={s.adminBarActions}>
-            <a href="/" target="_blank" rel="noreferrer" className={s.previewBtn}>
-              Preview site ↗
+            <button type="button" onClick={reload} disabled={saveState === "saving"} className={s.previewBtn}>
+              {dirty ? "Discard changes" : "Reload"}
+            </button>
+            <a href="/" target="_blank" rel="noreferrer" className={`${s.previewBtn} ${s.hideNarrow}`}>
+              View site ↗
             </a>
             <button onClick={save} disabled={saveState === "saving"} className={s.saveBtn}>
               {saveState === "saving" ? "Saving…" : "Save Changes"}
@@ -283,7 +330,12 @@ export default function AdminPage() {
         </div>
         {saveMsg && (
           <div className={`${s.statusBar} ${saveState === "error" ? s.statusError : s.statusOk}`}>
-            {saveMsg}
+            <span role="status">{saveMsg}</span>
+            {saveDetails.length > 0 && (
+              <ul className={s.statusDetails}>
+                {saveDetails.map((d, i) => <li key={i}>{d}</li>)}
+              </ul>
+            )}
           </div>
         )}
       </div>
@@ -291,204 +343,389 @@ export default function AdminPage() {
       {/* ── Site canvas ── */}
       <div className={s.adminCanvas}>
 
-        {/* ══ NAV ═══════════════════════════════════════════════ */}
-        <div className={s.adminNavEditor}>
-          {/* Visual preview — links switch the active page editor */}
-          <div className={s.adminNavPreview}>
-            <button className={s.adminNavBrand} onClick={() => setActivePage("home")}>
-              <span className={s.logoV}>V</span>IZIA Technologies
-            </button>
-            <div className={s.adminNavPreviewLinks}>
-              {c.nav.links.map((link, i) => {
-                const page = link.href.replace("/", "") as AdminPage;
-                const known: AdminPage[] = ["home", "services", "about", "contact"];
-                const target = known.includes(page) ? page : null;
-                const isActive = activePage === target || (target === "services" && activePage === "service-detail");
-                return (
-                  <button
-                    key={i}
-                    className={`${s.adminNavPreviewLink} ${isActive ? s.adminNavPreviewLinkActive : ""}`}
-                    onClick={() => { if (target) { setActivePage(target); setSelectedServiceSlug(null); } }}
-                    title={target ? `Edit ${link.label} page` : link.href}
-                  >
-                    {link.label}
-                  </button>
-                );
-              })}
-            </div>
-            <span className={`btn btnPrimary ${s.adminNavPreviewCta}`}>{c.nav.ctaLabel}</span>
-          </div>
-
-        </div>
-
-        {activePage === "home" && <>
-        {/* ══ HERO ══════════════════════════════════════════════ */}
-        <section
-          className={heroStyles.hero}
-          style={{ "--overlay-opacity": slide?.overlayOpacity ?? 0.82 } as React.CSSProperties}
-        >
-          {/* Background image / video */}
-          {slide && (
-            <>
-              <EditableImage
-                src={slide.mediaUrl}
-                alt="Hero background"
-                onChange={url => patchSlide(activeSlide, { mediaUrl: url })}
-                onTypeChange={type => patchSlide(activeSlide, { type })}
-                style={{ position: "absolute", inset: 0, borderRadius: 0 }}
-                adminPassword={pw}
-              />
-              {/* Supabase upload panel — floats bottom-left in edit mode */}
-              <div style={{ position: "absolute", bottom: 12, left: 12, zIndex: 20, width: 300, background: "rgba(8,1,2,.88)", borderRadius: 10, padding: 12, border: "1px solid rgba(200,16,46,.3)", backdropFilter: "blur(12px)" }}>
-                <p style={{ fontSize: 11, fontWeight: 700, color: "rgba(200,16,46,.9)", textTransform: "uppercase", letterSpacing: ".1em", margin: "0 0 8px" }}>Splash background</p>
-                <SupabaseUploader
-                  folder="hero"
-                  currentUrl={slide.mediaUrl}
-                  label="Hero slide"
-                  onUploaded={url => patchSlide(activeSlide, { mediaUrl: url })}
-                  adminPassword={pw}
-                />
-              </div>
-            </>
-          )}
-          <div className={heroStyles.overlay} />
-          <div className={heroStyles.blob1} />
-          <div className={heroStyles.blob2} />
-
-          {/* Content */}
-          {slide && (
-            <div className={`container ${heroStyles.content}`}>
-              <div className={heroStyles.textWrap}>
-                <div className={heroStyles.badge}>
-                  <span className={heroStyles.badgeDot} />
-                  <EditableText
-                    value={slide.badge ?? ""}
-                    onChange={v => patchSlide(activeSlide, { badge: v })}
-                    placeholder="Badge text"
-                  />
-                </div>
-                <EditableText
-                  value={slide.heading}
-                  onChange={v => patchSlide(activeSlide, { heading: v })}
-                  tag="h1"
-                  className={heroStyles.heading}
-                  multiline
-                  placeholder="Hero heading"
-                />
-                <EditableText
-                  value={slide.subheading}
-                  onChange={v => patchSlide(activeSlide, { subheading: v })}
-                  tag="p"
-                  className={heroStyles.sub}
-                  multiline
-                  placeholder="Subheading"
-                />
-                <div className={heroStyles.ctas}>
-                  <EditableText
-                    value={slide.ctaPrimary.label}
-                    onChange={v =>
-                      patchSlide(activeSlide, {
-                        ctaPrimary: { ...slide.ctaPrimary, label: v },
-                      })
-                    }
-                    className={`btn btnPrimary ${heroStyles.ctaPrimary}`}
-                    placeholder="Primary button"
-                  />
-                  <EditableText
-                    value={slide.ctaSecondary.label}
-                    onChange={v =>
-                      patchSlide(activeSlide, {
-                        ctaSecondary: { ...slide.ctaSecondary, label: v },
-                      })
-                    }
-                    className={`btn ${heroStyles.ctaSecondary}`}
-                    placeholder="Secondary button"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Slide dots */}
-          <div className={heroStyles.dots}>
-            {c.hero.slides.map((_, i) => (
+        <nav className={s.moduleTabs} aria-label="Content sections">
+          {MODULES.map(m => {
+            const active = activePage === m.id || (m.id === "services" && activePage === "service-detail");
+            return (
               <button
-                key={i}
-                className={`${heroStyles.dot} ${i === activeSlide ? heroStyles.dotActive : ""}`}
-                onClick={() => setActiveSlide(i)}
-              />
-            ))}
-          </div>
-
-          {/* Prev / Next arrows */}
-          {activeSlide > 0 && (
-            <button
-              className={`${heroStyles.arrow} ${heroStyles.arrowPrev}`}
-              onClick={() => setActiveSlide(p => p - 1)}
-            >
-              ‹
-            </button>
-          )}
-          {activeSlide < c.hero.slides.length - 1 && (
-            <button
-              className={`${heroStyles.arrow} ${heroStyles.arrowNext}`}
-              onClick={() => setActiveSlide(p => p + 1)}
-            >
-              ›
-            </button>
-          )}
-
-          {/* Admin slide controls */}
-          <div className={s.slideToolbar}>
-            <span className={s.slideLabel}>
-              Slide {activeSlide + 1} / {c.hero.slides.length}
-            </span>
-            <label className={s.slideControl}>
-              Type
-              <select
-                value={slide?.type ?? "image"}
-                onChange={e =>
-                  patchSlide(activeSlide, { type: e.target.value as "image" | "video" })
-                }
-                className={s.slideSelect}
+                key={m.id}
+                type="button"
+                className={`${s.moduleTab} ${active ? s.moduleTabActive : ""}`}
+                aria-current={active ? "page" : undefined}
+                title={m.hint}
+                onClick={() => { setActivePage(m.id); setSelectedServiceSlug(null); window.scrollTo({ top: 0 }); }}
               >
-                <option value="image">Image</option>
-                <option value="video">Video</option>
-              </select>
-            </label>
-            <label className={s.slideControl}>
-              Overlay {Math.round((slide?.overlayOpacity ?? 0.82) * 100)}%
-              <input
-                type="range"
-                min={0.3}
-                max={0.95}
-                step={0.01}
-                value={slide?.overlayOpacity ?? 0.82}
-                onChange={e =>
-                  patchSlide(activeSlide, { overlayOpacity: Number(e.target.value) })
-                }
-                className={s.slideRange}
-              />
-            </label>
-            <label className={s.slideControl}>
-              Auto-play
-              <input
-                type="checkbox"
-                checked={c.hero.autoPlay}
-                onChange={e => ps("hero", { autoPlay: e.target.checked })}
-              />
-            </label>
-            <button className={s.addSlideBtn} onClick={addSlide}>
-              + Add slide
-            </button>
-            {c.hero.slides.length > 1 && (
-              <button className={s.removeSlideBtn} onClick={() => removeSlide(activeSlide)}>
-                × Remove slide
+                {m.label}
               </button>
-            )}
-          </div>
-        </section>
+            );
+          })}
+        </nav>
 
+        {activePage === "home" && <HomeModule c={c} mutate={mutate} />}
+
+
+        {/* ══ SERVICES PAGE EDITOR ══════════════════════════════ */}
+        {activePage === "services" && (
+          <div className="section">
+            <div className="container">
+              <span className="pill">Services page</span>
+              <AppearsOn paths={[{ label: "Services", href: "/services" }]} />
+              <EditableText
+                value={c.services_page.heading}
+                onChange={v => ps("services_page", { heading: v })}
+                tag="h1"
+                className={pageStyles.sectionHeading}
+              />
+              <EditableText
+                value={c.services_page.lead}
+                onChange={v => ps("services_page", { lead: v })}
+                tag="p"
+                className={`muted ${pageStyles.sectionIntro}`}
+                multiline
+              />
+              <SectionShell
+                label="Service cards"
+                onAdd={() =>
+                  mutate(c => ({
+                    ...c,
+                    services_page: {
+                      ...c.services_page,
+                      items: [
+                        ...c.services_page.items,
+                        { slug: `new-service-${Date.now()}`, name: "New Service", summary: "Describe this service.", full_description: "Full description of this service.", technologies: [], benefits: [], case_examples: [] },
+                      ],
+                    },
+                  }))
+                }
+                addLabel="Add service"
+              >
+                <div className={pageStyles.grid3} style={{ marginTop: "var(--space-5)" }}>
+                  {c.services_page.items.map((svc, i) => (
+                    <SectionShell
+                      key={i}
+                      {...itemTools("services_page.items", i, c.services_page.items.length, true)}
+                      label={`Service ${i + 1}`}
+                      onRemove={() =>
+                        mutate(c => ({
+                          ...c,
+                          services_page: {
+                            ...c.services_page,
+                            items: c.services_page.items.filter((_, idx) => idx !== i),
+                          },
+                        }))
+                      }
+                    >
+                      <article className={`card ${pageStyles.deliverCard}`}>
+                        <EditableText
+                          value={svc.name}
+                          onChange={v => mutate(c => {
+                            const items = [...c.services_page.items];
+                            items[i] = { ...items[i], name: v };
+                            return { ...c, services_page: { ...c.services_page, items } };
+                          })}
+                          tag="h2"
+                          className={pageStyles.cardTitle}
+                        />
+                        <EditableText
+                          value={svc.summary}
+                          onChange={v => mutate(c => {
+                            const items = [...c.services_page.items];
+                            items[i] = { ...items[i], summary: v };
+                            return { ...c, services_page: { ...c.services_page, items } };
+                          })}
+                          tag="p"
+                          className={`muted ${pageStyles.cardDesc}`}
+                          multiline
+                        />
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: "var(--space-2)" }}>
+                          <span style={{ fontSize: 12, color: "var(--color-subtle)" }}>Slug:</span>
+                          <input
+                            className={s.navInput}
+                            value={svc.slug}
+                            onChange={e => mutate(c => {
+                              const items = [...c.services_page.items];
+                              items[i] = { ...items[i], slug: e.target.value };
+                              return { ...c, services_page: { ...c.services_page, items } };
+                            })}
+                            style={{ fontSize: 12, padding: "3px 8px" }}
+                            placeholder="url-slug"
+                          />
+                        </div>
+                        <button
+                          className={s.viewDetailBtn}
+                          onClick={() => { setSelectedServiceSlug(svc.slug); setActivePage("service-detail"); }}
+                        >
+                          Edit detail page →
+                        </button>
+                      </article>
+                    </SectionShell>
+                  ))}
+                </div>
+              </SectionShell>
+              <p className="muted" style={{ fontSize: 13, marginTop: "var(--space-3)" }}>
+                Hidden services stay saved but are removed from the Services page, the sitemap and their own URL.
+                Changing a slug changes the service&apos;s web address.
+              </p>
+              <div style={{ marginTop: "var(--space-5)" }}>
+                <BuiltinServicesPanel c={c} mutate={mutate} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ══ SERVICE DETAIL EDITOR ════════════════════════════ */}
+        {activePage === "service-detail" && (() => {
+          const svcIdx = c.services_page.items.findIndex(s => s.slug === selectedServiceSlug);
+          const svc = c.services_page.items[svcIdx];
+          if (!svc) return <div className="section"><div className="container"><p className="muted">Service not found.</p></div></div>;
+          const patchSvc = (patch: Partial<typeof svc>) =>
+            mutate(c => {
+              const items = [...c.services_page.items];
+              items[svcIdx] = { ...items[svcIdx], ...patch };
+              return { ...c, services_page: { ...c.services_page, items } };
+            });
+          const patchSvcList = (field: "technologies" | "benefits" | "case_examples", idx: number, val: string) =>
+            mutate(c => {
+              const items = [...c.services_page.items];
+              const arr = [...(items[svcIdx][field] as string[])];
+              arr[idx] = val;
+              items[svcIdx] = { ...items[svcIdx], [field]: arr };
+              return { ...c, services_page: { ...c.services_page, items } };
+            });
+          const addSvcListItem = (field: "technologies" | "benefits" | "case_examples") =>
+            mutate(c => {
+              const items = [...c.services_page.items];
+              items[svcIdx] = { ...items[svcIdx], [field]: [...(items[svcIdx][field] as string[]), "New item"] };
+              return { ...c, services_page: { ...c.services_page, items } };
+            });
+          const removeSvcListItem = (field: "technologies" | "benefits" | "case_examples", idx: number) =>
+            mutate(c => {
+              const items = [...c.services_page.items];
+              items[svcIdx] = { ...items[svcIdx], [field]: (items[svcIdx][field] as string[]).filter((_, j) => j !== idx) };
+              return { ...c, services_page: { ...c.services_page, items } };
+            });
+
+          return (
+            <div className="section">
+              <div className="container">
+                <button className={s.backBtn} onClick={() => setActivePage("services")}>← Back to Services</button>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginBottom: 12 }}>
+                  <span className="pill">{svc.name}</span>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+                    <input
+                      type="checkbox"
+                      checked={isPublished(svc)}
+                      onChange={e => patchSvc({ published: e.target.checked })}
+                    />
+                    {isPublished(svc) ? "Published on the website" : "Hidden from the website"}
+                  </label>
+                  <a href={`/services/${svc.slug}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>View live page ↗</a>
+                </div>
+                <EditableText value={svc.name} onChange={v => patchSvc({ name: v })} tag="h1" className={pageStyles.sectionHeading} />
+                <EditableText value={svc.summary} onChange={v => patchSvc({ summary: v })} tag="p" className={`muted ${pageStyles.sectionIntro}`} multiline />
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "var(--space-5)", marginTop: "var(--space-5)" }}>
+                  {/* Overview */}
+                  <article className={`card ${pageStyles.pad3 ?? ""}`} style={{ padding: "var(--space-5)" }}>
+                    <h2 style={{ marginBottom: "var(--space-3)" }}>Overview</h2>
+                    <EditableText value={svc.full_description} onChange={v => patchSvc({ full_description: v })} tag="p" className="muted" multiline />
+                  </article>
+
+                  {/* Technologies */}
+                  <article className={`card`} style={{ padding: "var(--space-5)" }}>
+                    <h2 style={{ marginBottom: "var(--space-3)" }}>Technologies used</h2>
+                    <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 8 }}>
+                      {svc.technologies.map((t, ti) => (
+                        <li key={ti} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <EditableText value={t} onChange={v => patchSvcList("technologies", ti, v)} tag="span" className="muted" />
+                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("technologies", ti)}>×</button>
+                        </li>
+                      ))}
+                    </ul>
+                    <button className={s.inlineAddBtn} onClick={() => addSvcListItem("technologies")}>+ Add technology</button>
+                  </article>
+
+                  {/* Benefits */}
+                  <article className={`card`} style={{ padding: "var(--space-5)" }}>
+                    <h2 style={{ marginBottom: "var(--space-3)" }}>Benefits</h2>
+                    <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 8 }}>
+                      {svc.benefits.map((b, bi) => (
+                        <li key={bi} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <EditableText value={b} onChange={v => patchSvcList("benefits", bi, v)} tag="span" className="muted" />
+                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("benefits", bi)}>×</button>
+                        </li>
+                      ))}
+                    </ul>
+                    <button className={s.inlineAddBtn} onClick={() => addSvcListItem("benefits")}>+ Add benefit</button>
+                  </article>
+
+                  {/* Case examples */}
+                  <article className={`card`} style={{ padding: "var(--space-5)" }}>
+                    <h2 style={{ marginBottom: "var(--space-3)" }}>Case examples</h2>
+                    <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 8 }}>
+                      {svc.case_examples.map((ex, ei) => (
+                        <li key={ei} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <EditableText value={ex} onChange={v => patchSvcList("case_examples", ei, v)} tag="span" className="muted" />
+                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("case_examples", ei)}>×</button>
+                        </li>
+                      ))}
+                    </ul>
+                    <button className={s.inlineAddBtn} onClick={() => addSvcListItem("case_examples")}>+ Add example</button>
+                  </article>
+                </div>
+                <div style={{ marginTop: "var(--space-5)" }}>
+                  <ServiceSeoPanel svc={svc} patch={patchSvc} />
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* ══ ABOUT PAGE EDITOR ═════════════════════════════════ */}
+        {activePage === "about" && (
+          <div className="section">
+            <div className="container">
+              <span className="pill">About page</span>
+              <AppearsOn paths={[{ label: "About", href: "/about" }]} />
+              <EditableText
+                value={c.about.heading}
+                onChange={v => ps("about", { heading: v })}
+                tag="h1"
+                className={pageStyles.sectionHeading}
+              />
+              <EditableText
+                value={c.about.lead}
+                onChange={v => ps("about", { lead: v })}
+                tag="p"
+                className={`muted ${pageStyles.sectionIntro}`}
+                multiline
+              />
+              <SectionShell
+                label="Content cards"
+                onAdd={() =>
+                  mutate(c => ({
+                    ...c,
+                    about: {
+                      ...c.about,
+                      cards: [
+                        ...c.about.cards,
+                        { title: "New Section", type: "paragraph", content: "Write your content here." },
+                      ],
+                    },
+                  }))
+                }
+                addLabel="Add card"
+              >
+                <div className={pageStyles.grid3} style={{ marginTop: "var(--space-5)" }}>
+                  {c.about.cards.map((card, i) => (
+                    <SectionShell
+                      key={i}
+                      {...itemTools("about.cards", i, c.about.cards.length)}
+                      label={card.title}
+                      onRemove={() =>
+                        mutate(c => ({
+                          ...c,
+                          about: { ...c.about, cards: c.about.cards.filter((_, idx) => idx !== i) },
+                        }))
+                      }
+                    >
+                      <article className={`card ${pageStyles.diffCard}`} style={{ padding: "var(--space-4)" }}>
+                        <EditableText
+                          value={card.title}
+                          onChange={v => mutate(c => {
+                            const cards = [...c.about.cards];
+                            cards[i] = { ...cards[i], title: v };
+                            return { ...c, about: { ...c.about, cards } };
+                          })}
+                          tag="h2"
+                          className={pageStyles.cardTitle}
+                        />
+                        {/* Type selector */}
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "8px 0" }}>
+                          <span style={{ fontSize: 11, color: "var(--color-subtle)", textTransform: "uppercase", letterSpacing: ".06em" }}>Type:</span>
+                          <select
+                            value={card.type}
+                            onChange={e => mutate(c => {
+                              const cards = [...c.about.cards];
+                              cards[i] = { ...cards[i], type: e.target.value as AboutCard["type"] };
+                              return { ...c, about: { ...c.about, cards } };
+                            })}
+                            className={s.slideSelect}
+                          >
+                            <option value="paragraph">Paragraph</option>
+                            <option value="list">Bullet list</option>
+                            <option value="numbered-list">Numbered list</option>
+                          </select>
+                        </div>
+                        {card.type === "paragraph" && (
+                          <EditableText
+                            value={card.content ?? ""}
+                            onChange={v => mutate(c => {
+                              const cards = [...c.about.cards];
+                              cards[i] = { ...cards[i], content: v };
+                              return { ...c, about: { ...c.about, cards } };
+                            })}
+                            tag="p"
+                            className={`muted ${pageStyles.cardDesc}`}
+                            multiline
+                          />
+                        )}
+                        {(card.type === "list" || card.type === "numbered-list") && (
+                          <>
+                            {(card.items ?? []).map((item, j) => (
+                              <div key={j} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                                <span style={{ fontSize: 13, color: "var(--color-muted)" }}>
+                                  {card.type === "numbered-list" ? `${j + 1}.` : "•"}
+                                </span>
+                                <EditableText
+                                  value={item}
+                                  onChange={v => mutate(c => {
+                                    const cards = [...c.about.cards];
+                                    const items = [...(cards[i].items ?? [])];
+                                    items[j] = v;
+                                    cards[i] = { ...cards[i], items };
+                                    return { ...c, about: { ...c.about, cards } };
+                                  })}
+                                  tag="span"
+                                  className={`muted ${pageStyles.cardDesc}`}
+                                />
+                                <button
+                                  className={s.inlineRemoveBtn}
+                                  style={{ opacity: 1 }}
+                                  onClick={() => mutate(c => {
+                                    const cards = [...c.about.cards];
+                                    const items = (cards[i].items ?? []).filter((_, idx) => idx !== j);
+                                    cards[i] = { ...cards[i], items };
+                                    return { ...c, about: { ...c.about, cards } };
+                                  })}
+                                >×</button>
+                              </div>
+                            ))}
+                            <button
+                              className={s.inlineAddBtn}
+                              onClick={() => mutate(c => {
+                                const cards = [...c.about.cards];
+                                const items = [...(cards[i].items ?? []), "New item"];
+                                cards[i] = { ...cards[i], items };
+                                return { ...c, about: { ...c.about, cards } };
+                              })}
+                            >+ Add item</button>
+                          </>
+                        )}
+                      </article>
+                    </SectionShell>
+                  ))}
+                </div>
+              </SectionShell>
+            </div>
+          </div>
+        )}
+
+        {activePage === "about" && <>
+        <div className={s.moduleDivider}>
+          <span>Company sections</span>
+          <p>Shown below the cards on the About page, in this order.</p>
+        </div>
         {/* ══ STATS ═════════════════════════════════════════════ */}
         <section className={pageStyles.statsBar}>
           <SectionShell
@@ -503,7 +740,8 @@ export default function AdminPage() {
                   <button
                     className={s.statsRemoveBtn}
                     title="Remove"
-                    onClick={() => mutate(c => ({ ...c, stats: c.stats.filter((_, idx) => idx !== i) }))}
+                    aria-label={`Remove ${stat.label}`}
+                    onClick={() => { if (window.confirm(`Remove the "${stat.label}" statistic?`)) mutate(c => ({ ...c, stats: c.stats.filter((_, idx) => idx !== i) })); }}
                   >×</button>
                   <div className={s.statsEditorValue}>
                     <input
@@ -587,6 +825,7 @@ export default function AdminPage() {
                 {c.deliver.cards.map((card, i) => (
                   <SectionShell
                     key={i}
+                    {...itemTools("deliver.cards", i, c.deliver.cards.length)}
                     label={`Card ${i + 1}`}
                     onRemove={() =>
                       mutate(c => ({
@@ -680,6 +919,7 @@ export default function AdminPage() {
                 {c.why.items.map((item, i) => (
                   <SectionShell
                     key={i}
+                    {...itemTools("why.items", i, c.why.items.length)}
                     label={`Item ${i + 1}`}
                     onRemove={() =>
                       mutate(c => ({
@@ -759,6 +999,7 @@ export default function AdminPage() {
                 {c.industries.items.map((ind, i) => (
                   <SectionShell
                     key={i}
+                    {...itemTools("industries.items", i, c.industries.items.length)}
                     label={`Industry ${i + 1}`}
                     onRemove={() =>
                       mutate(c => ({
@@ -838,6 +1079,7 @@ export default function AdminPage() {
                 {c.stack.items.map((cat, i) => (
                   <SectionShell
                     key={i}
+                    {...itemTools("stack.items", i, c.stack.items.length)}
                     label={`Category ${i + 1}`}
                     onRemove={() =>
                       mutate(c => ({
@@ -938,6 +1180,7 @@ export default function AdminPage() {
                 {c.testimonials.items.map((t, i) => (
                   <SectionShell
                     key={i}
+                    {...itemTools("testimonials.items", i, c.testimonials.items.length, true)}
                     label={`Testimonial ${i + 1}`}
                     onRemove={() =>
                       mutate(c => ({
@@ -1041,6 +1284,7 @@ export default function AdminPage() {
                     {c.team.members.map((m, i) => (
                       <SectionShell
                         key={i}
+                        {...itemTools("team.members", i, c.team.members.length, true)}
                         label={`Member ${i + 1}`}
                         onRemove={() =>
                           mutate(c => ({
@@ -1134,467 +1378,13 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* ══ CONTACT ═══════════════════════════════════════════ */}
-        <section className="section sectionAlt">
-          <div className="container">
-            <span className="pill">Contact Info</span>
-            <h2 className={pageStyles.sectionHeading}>Contact Details</h2>
-            <p className={`muted ${pageStyles.sectionIntro}`}>
-              Update your contact information — changes appear site-wide.
-            </p>
-            <div className={s.contactGrid}>
-              <div className={s.contactField}>
-                <span className={s.contactLabel}>Email address</span>
-                <EditableText
-                  value={c.contact.email}
-                  onChange={v => ps("contact", { email: v })}
-                  className={s.contactValue}
-                  placeholder="your@email.com"
-                />
-              </div>
-              <div className={s.contactField}>
-                <span className={s.contactLabel}>Phone numbers</span>
-                <div className={s.phoneList}>
-                  {c.contact.phones.map((ph, i) => (
-                    <div key={i} className={s.phoneRow}>
-                      <EditableText
-                        value={ph}
-                        onChange={v =>
-                          mutate(c => {
-                            const phones = [...c.contact.phones];
-                            phones[i] = v;
-                            return { ...c, contact: { ...c.contact, phones } };
-                          })
-                        }
-                        className={s.contactValue}
-                        placeholder="+1 555 000 0000"
-                      />
-                      <button
-                        className={s.inlineRemoveBtn}
-                        onClick={() =>
-                          mutate(c => ({
-                            ...c,
-                            contact: {
-                              ...c.contact,
-                              phones: c.contact.phones.filter((_, idx) => idx !== i),
-                            },
-                          }))
-                        }
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    className={s.inlineAddBtn}
-                    onClick={() =>
-                      mutate(c => ({
-                        ...c,
-                        contact: { ...c.contact, phones: [...c.contact.phones, ""] },
-                      }))
-                    }
-                  >
-                    + Add phone
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Bottom spacer */}
         <div style={{ height: 80 }} />
         </>}
 
-        {/* ══ SERVICES PAGE EDITOR ══════════════════════════════ */}
-        {activePage === "services" && (
-          <div className="section">
-            <div className="container">
-              <span className="pill">Services page</span>
-              <EditableText
-                value={c.services_page.heading}
-                onChange={v => ps("services_page", { heading: v })}
-                tag="h1"
-                className={pageStyles.sectionHeading}
-              />
-              <EditableText
-                value={c.services_page.lead}
-                onChange={v => ps("services_page", { lead: v })}
-                tag="p"
-                className={`muted ${pageStyles.sectionIntro}`}
-                multiline
-              />
-              <SectionShell
-                label="Service cards"
-                onAdd={() =>
-                  mutate(c => ({
-                    ...c,
-                    services_page: {
-                      ...c.services_page,
-                      items: [
-                        ...c.services_page.items,
-                        { slug: `new-service-${Date.now()}`, name: "New Service", summary: "Describe this service.", full_description: "Full description of this service.", technologies: [], benefits: [], case_examples: [] },
-                      ],
-                    },
-                  }))
-                }
-                addLabel="Add service"
-              >
-                <div className={pageStyles.grid3} style={{ marginTop: "var(--space-5)" }}>
-                  {c.services_page.items.map((svc, i) => (
-                    <SectionShell
-                      key={i}
-                      label={`Service ${i + 1}`}
-                      onRemove={() =>
-                        mutate(c => ({
-                          ...c,
-                          services_page: {
-                            ...c.services_page,
-                            items: c.services_page.items.filter((_, idx) => idx !== i),
-                          },
-                        }))
-                      }
-                    >
-                      <article className={`card ${pageStyles.deliverCard}`}>
-                        <EditableText
-                          value={svc.name}
-                          onChange={v => mutate(c => {
-                            const items = [...c.services_page.items];
-                            items[i] = { ...items[i], name: v };
-                            return { ...c, services_page: { ...c.services_page, items } };
-                          })}
-                          tag="h2"
-                          className={pageStyles.cardTitle}
-                        />
-                        <EditableText
-                          value={svc.summary}
-                          onChange={v => mutate(c => {
-                            const items = [...c.services_page.items];
-                            items[i] = { ...items[i], summary: v };
-                            return { ...c, services_page: { ...c.services_page, items } };
-                          })}
-                          tag="p"
-                          className={`muted ${pageStyles.cardDesc}`}
-                          multiline
-                        />
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: "var(--space-2)" }}>
-                          <span style={{ fontSize: 12, color: "var(--color-subtle)" }}>Slug:</span>
-                          <input
-                            className={s.navInput}
-                            value={svc.slug}
-                            onChange={e => mutate(c => {
-                              const items = [...c.services_page.items];
-                              items[i] = { ...items[i], slug: e.target.value };
-                              return { ...c, services_page: { ...c.services_page, items } };
-                            })}
-                            style={{ fontSize: 12, padding: "3px 8px" }}
-                            placeholder="url-slug"
-                          />
-                        </div>
-                        <button
-                          className={s.viewDetailBtn}
-                          onClick={() => { setSelectedServiceSlug(svc.slug); setActivePage("service-detail"); }}
-                        >
-                          Edit detail page →
-                        </button>
-                      </article>
-                    </SectionShell>
-                  ))}
-                </div>
-              </SectionShell>
-            </div>
-          </div>
-        )}
-
-        {/* ══ SERVICE DETAIL EDITOR ════════════════════════════ */}
-        {activePage === "service-detail" && (() => {
-          const svcIdx = c.services_page.items.findIndex(s => s.slug === selectedServiceSlug);
-          const svc = c.services_page.items[svcIdx];
-          if (!svc) return <div className="section"><div className="container"><p className="muted">Service not found.</p></div></div>;
-          const patchSvc = (patch: Partial<typeof svc>) =>
-            mutate(c => {
-              const items = [...c.services_page.items];
-              items[svcIdx] = { ...items[svcIdx], ...patch };
-              return { ...c, services_page: { ...c.services_page, items } };
-            });
-          const patchSvcList = (field: "technologies" | "benefits" | "case_examples", idx: number, val: string) =>
-            mutate(c => {
-              const items = [...c.services_page.items];
-              const arr = [...(items[svcIdx][field] as string[])];
-              arr[idx] = val;
-              items[svcIdx] = { ...items[svcIdx], [field]: arr };
-              return { ...c, services_page: { ...c.services_page, items } };
-            });
-          const addSvcListItem = (field: "technologies" | "benefits" | "case_examples") =>
-            mutate(c => {
-              const items = [...c.services_page.items];
-              items[svcIdx] = { ...items[svcIdx], [field]: [...(items[svcIdx][field] as string[]), "New item"] };
-              return { ...c, services_page: { ...c.services_page, items } };
-            });
-          const removeSvcListItem = (field: "technologies" | "benefits" | "case_examples", idx: number) =>
-            mutate(c => {
-              const items = [...c.services_page.items];
-              items[svcIdx] = { ...items[svcIdx], [field]: (items[svcIdx][field] as string[]).filter((_, j) => j !== idx) };
-              return { ...c, services_page: { ...c.services_page, items } };
-            });
-
-          return (
-            <div className="section">
-              <div className="container">
-                <button className={s.backBtn} onClick={() => setActivePage("services")}>← Back to Services</button>
-                <span className="pill">{svc.name}</span>
-                <EditableText value={svc.name} onChange={v => patchSvc({ name: v })} tag="h1" className={pageStyles.sectionHeading} />
-                <EditableText value={svc.summary} onChange={v => patchSvc({ summary: v })} tag="p" className={`muted ${pageStyles.sectionIntro}`} multiline />
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-5)", marginTop: "var(--space-5)" }}>
-                  {/* Overview */}
-                  <article className={`card ${pageStyles.pad3 ?? ""}`} style={{ padding: "var(--space-5)" }}>
-                    <h2 style={{ marginBottom: "var(--space-3)" }}>Overview</h2>
-                    <EditableText value={svc.full_description} onChange={v => patchSvc({ full_description: v })} tag="p" className="muted" multiline />
-                  </article>
-
-                  {/* Technologies */}
-                  <article className={`card`} style={{ padding: "var(--space-5)" }}>
-                    <h2 style={{ marginBottom: "var(--space-3)" }}>Technologies used</h2>
-                    <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 8 }}>
-                      {svc.technologies.map((t, ti) => (
-                        <li key={ti} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                          <EditableText value={t} onChange={v => patchSvcList("technologies", ti, v)} tag="span" className="muted" />
-                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("technologies", ti)}>×</button>
-                        </li>
-                      ))}
-                    </ul>
-                    <button className={s.inlineAddBtn} onClick={() => addSvcListItem("technologies")}>+ Add technology</button>
-                  </article>
-
-                  {/* Benefits */}
-                  <article className={`card`} style={{ padding: "var(--space-5)" }}>
-                    <h2 style={{ marginBottom: "var(--space-3)" }}>Benefits</h2>
-                    <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 8 }}>
-                      {svc.benefits.map((b, bi) => (
-                        <li key={bi} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                          <EditableText value={b} onChange={v => patchSvcList("benefits", bi, v)} tag="span" className="muted" />
-                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("benefits", bi)}>×</button>
-                        </li>
-                      ))}
-                    </ul>
-                    <button className={s.inlineAddBtn} onClick={() => addSvcListItem("benefits")}>+ Add benefit</button>
-                  </article>
-
-                  {/* Case examples */}
-                  <article className={`card`} style={{ padding: "var(--space-5)" }}>
-                    <h2 style={{ marginBottom: "var(--space-3)" }}>Case examples</h2>
-                    <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 8 }}>
-                      {svc.case_examples.map((ex, ei) => (
-                        <li key={ei} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                          <EditableText value={ex} onChange={v => patchSvcList("case_examples", ei, v)} tag="span" className="muted" />
-                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("case_examples", ei)}>×</button>
-                        </li>
-                      ))}
-                    </ul>
-                    <button className={s.inlineAddBtn} onClick={() => addSvcListItem("case_examples")}>+ Add example</button>
-                  </article>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* ══ ABOUT PAGE EDITOR ═════════════════════════════════ */}
-        {activePage === "about" && (
-          <div className="section">
-            <div className="container">
-              <span className="pill">About page</span>
-              <EditableText
-                value={c.about.heading}
-                onChange={v => ps("about", { heading: v })}
-                tag="h1"
-                className={pageStyles.sectionHeading}
-              />
-              <EditableText
-                value={c.about.lead}
-                onChange={v => ps("about", { lead: v })}
-                tag="p"
-                className={`muted ${pageStyles.sectionIntro}`}
-                multiline
-              />
-              <SectionShell
-                label="Content cards"
-                onAdd={() =>
-                  mutate(c => ({
-                    ...c,
-                    about: {
-                      ...c.about,
-                      cards: [
-                        ...c.about.cards,
-                        { title: "New Section", type: "paragraph", content: "Write your content here." },
-                      ],
-                    },
-                  }))
-                }
-                addLabel="Add card"
-              >
-                <div className={pageStyles.grid3} style={{ marginTop: "var(--space-5)" }}>
-                  {c.about.cards.map((card, i) => (
-                    <SectionShell
-                      key={i}
-                      label={card.title}
-                      onRemove={() =>
-                        mutate(c => ({
-                          ...c,
-                          about: { ...c.about, cards: c.about.cards.filter((_, idx) => idx !== i) },
-                        }))
-                      }
-                    >
-                      <article className={`card ${pageStyles.diffCard}`} style={{ padding: "var(--space-4)" }}>
-                        <EditableText
-                          value={card.title}
-                          onChange={v => mutate(c => {
-                            const cards = [...c.about.cards];
-                            cards[i] = { ...cards[i], title: v };
-                            return { ...c, about: { ...c.about, cards } };
-                          })}
-                          tag="h2"
-                          className={pageStyles.cardTitle}
-                        />
-                        {/* Type selector */}
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "8px 0" }}>
-                          <span style={{ fontSize: 11, color: "var(--color-subtle)", textTransform: "uppercase", letterSpacing: ".06em" }}>Type:</span>
-                          <select
-                            value={card.type}
-                            onChange={e => mutate(c => {
-                              const cards = [...c.about.cards];
-                              cards[i] = { ...cards[i], type: e.target.value as AboutCard["type"] };
-                              return { ...c, about: { ...c.about, cards } };
-                            })}
-                            className={s.slideSelect}
-                          >
-                            <option value="paragraph">Paragraph</option>
-                            <option value="list">Bullet list</option>
-                            <option value="numbered-list">Numbered list</option>
-                          </select>
-                        </div>
-                        {card.type === "paragraph" && (
-                          <EditableText
-                            value={card.content ?? ""}
-                            onChange={v => mutate(c => {
-                              const cards = [...c.about.cards];
-                              cards[i] = { ...cards[i], content: v };
-                              return { ...c, about: { ...c.about, cards } };
-                            })}
-                            tag="p"
-                            className={`muted ${pageStyles.cardDesc}`}
-                            multiline
-                          />
-                        )}
-                        {(card.type === "list" || card.type === "numbered-list") && (
-                          <>
-                            {(card.items ?? []).map((item, j) => (
-                              <div key={j} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                                <span style={{ fontSize: 13, color: "var(--color-muted)" }}>
-                                  {card.type === "numbered-list" ? `${j + 1}.` : "•"}
-                                </span>
-                                <EditableText
-                                  value={item}
-                                  onChange={v => mutate(c => {
-                                    const cards = [...c.about.cards];
-                                    const items = [...(cards[i].items ?? [])];
-                                    items[j] = v;
-                                    cards[i] = { ...cards[i], items };
-                                    return { ...c, about: { ...c.about, cards } };
-                                  })}
-                                  tag="span"
-                                  className={`muted ${pageStyles.cardDesc}`}
-                                />
-                                <button
-                                  className={s.inlineRemoveBtn}
-                                  style={{ opacity: 1 }}
-                                  onClick={() => mutate(c => {
-                                    const cards = [...c.about.cards];
-                                    const items = (cards[i].items ?? []).filter((_, idx) => idx !== j);
-                                    cards[i] = { ...cards[i], items };
-                                    return { ...c, about: { ...c.about, cards } };
-                                  })}
-                                >×</button>
-                              </div>
-                            ))}
-                            <button
-                              className={s.inlineAddBtn}
-                              onClick={() => mutate(c => {
-                                const cards = [...c.about.cards];
-                                const items = [...(cards[i].items ?? []), "New item"];
-                                cards[i] = { ...cards[i], items };
-                                return { ...c, about: { ...c.about, cards } };
-                              })}
-                            >+ Add item</button>
-                          </>
-                        )}
-                      </article>
-                    </SectionShell>
-                  ))}
-                </div>
-              </SectionShell>
-            </div>
-          </div>
-        )}
-
-        {/* ══ CONTACT PAGE EDITOR ═══════════════════════════════ */}
-        {activePage === "contact" && (
-          <div className="section">
-            <div className="container">
-              <span className="pill">Contact page</span>
-              <h1 className={pageStyles.sectionHeading}>Contact Details</h1>
-              <p className={`muted ${pageStyles.sectionIntro}`}>
-                These details appear on the Contact page and throughout the site.
-              </p>
-              <div className={s.contactGrid} style={{ marginTop: "var(--space-5)" }}>
-                <div className={s.contactField}>
-                  <span className={s.contactLabel}>Email address</span>
-                  <EditableText
-                    value={c.contact.email}
-                    onChange={v => ps("contact", { email: v })}
-                    className={s.contactValue}
-                    placeholder="your@email.com"
-                  />
-                </div>
-                <div className={s.contactField}>
-                  <span className={s.contactLabel}>Phone numbers</span>
-                  <div className={s.phoneList}>
-                    {c.contact.phones.map((ph, i) => (
-                      <div key={i} className={s.phoneRow}>
-                        <EditableText
-                          value={ph}
-                          onChange={v => mutate(c => {
-                            const phones = [...c.contact.phones];
-                            phones[i] = v;
-                            return { ...c, contact: { ...c.contact, phones } };
-                          })}
-                          className={s.contactValue}
-                          placeholder="+1 555 000 0000"
-                        />
-                        <button
-                          className={s.inlineRemoveBtn}
-                          style={{ opacity: 1 }}
-                          onClick={() => mutate(c => ({
-                            ...c,
-                            contact: { ...c.contact, phones: c.contact.phones.filter((_, idx) => idx !== i) },
-                          }))}
-                        >×</button>
-                      </div>
-                    ))}
-                    <button
-                      className={s.inlineAddBtn}
-                      onClick={() => mutate(c => ({
-                        ...c,
-                        contact: { ...c.contact, phones: [...c.contact.phones, ""] },
-                      }))}
-                    >+ Add phone</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        {activePage === "contact" && <ContactPageModule c={c} mutate={mutate} />}
+        {activePage === "book" && <BookPageModule c={c} mutate={mutate} />}
+        {activePage === "site" && <SiteModule c={c} mutate={mutate} />}
+        {activePage === "seo" && <SeoModule c={c} mutate={mutate} />}
 
       </div>
     </div>
