@@ -3,6 +3,7 @@ const { z } = require("zod");
 
 const { asyncHandler } = require("../utils/asyncHandler");
 const { validate } = require("../middleware/validate");
+const { authRateLimiter } = require("../middleware/rateLimit");
 const { login } = require("../controllers/authController");
 
 const router = express.Router();
@@ -15,6 +16,6 @@ const schema = z.object({
 });
 
 // POST /auth
-router.post("/", validate(schema), asyncHandler(login));
+router.post("/", authRateLimiter, validate(schema), asyncHandler(login));
 
 module.exports = { authRouter: router };

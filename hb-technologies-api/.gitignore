@@ -6,3 +6,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .DS_Store
+
+# Runtime logs contain visitor emails and IPs: never commit them
+logs/
+*.log

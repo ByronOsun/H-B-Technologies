@@ -23,9 +23,10 @@ async function login(req, res) {
     .maybeSingle();
 
   if (error) {
+    console.error(`[auth] lookup failed id=${req.id} code=${error.code || "unknown"}`);
     return res.status(500).json({
-      error: "SUPABASE_ERROR",
-      message: error.message,
+      error: "INTERNAL_SERVER_ERROR",
+      message: "An unexpected error occurred.",
       requestId: req.id,
     });
   }
