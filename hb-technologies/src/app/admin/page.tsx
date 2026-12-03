@@ -12,7 +12,8 @@ import type {
 } from "@/lib/content";
 
 type AdminPage = "home" | "about" | "services" | "service-detail" | "contact" | "book" | "site" | "seo";
-import { EditableText, SectionShell, moveItem } from "./EditorComponents";
+import { EditableText, IconPicker, SectionShell, moveItem } from "./EditorComponents";
+import { Icon } from "@/components/Icon";
 import { HomeModule, SiteModule, ContactPageModule, BookPageModule, SeoModule, ServiceSeoPanel, BuiltinServicesPanel } from "./modules";
 import { isPublished } from "@/lib/content-schema";
 import { AppearsOn } from "./FormControls";
@@ -235,8 +236,8 @@ export default function AdminPage() {
         setVersion(res.headers.get("x-content-version") ?? data.version ?? "");
         setSaveState("ok");
         setSaveMsg(data.source === "file"
-          ? "✓ Saved to the local content file. Refresh the site to see it."
-          : "✓ Saved. The website now shows these changes.");
+          ? "Saved to the local content file. Refresh the site to see it."
+          : "Saved. The website now shows these changes.");
         setDirty(false);
       }
     } catch {
@@ -245,18 +246,12 @@ export default function AdminPage() {
     }
   };
 
-  /* ══ Login screen  /* ══ Login screen ══════════════════════════════════════════════ */
+  /* ══ Login screen ══════════════════════════════════════════════ */
   if (!authed) {
     return (
       <div className={s.loginWrap}>
         <div className={s.loginCard}>
-          <div className={s.loginLogo}>
-            <span className={s.logoV}>V</span>IZIA
-          </div>
-          <h1 className={s.loginTitle} id="admin-login-title">Visual Editor</h1>
-          <p className={s.loginSub} id="admin-login-desc">
-            Sign in to edit your site content directly — no coding required.
-          </p>
+          <h1 className={s.visuallyHidden}>Admin sign in</h1>
           <div className={s.loginField}>
             <label htmlFor="pw" className={s.loginLabel}>Admin password</label>
             <input
@@ -268,7 +263,7 @@ export default function AdminPage() {
               className={s.loginInput}
               placeholder="Enter password"
               autoFocus
-              aria-describedby="admin-login-desc"
+             
             />
           </div>
           <button
@@ -276,7 +271,7 @@ export default function AdminPage() {
             onClick={login}
             disabled={saveState === "saving"}
           >
-            {saveState === "saving" ? "Signing in…" : "Sign In →"}
+            {saveState === "saving" ? "Signing in…" : <>Sign In <Icon name="arrow-right" /></>}
           </button>
           {saveState === "error" && <p className={s.error}>{saveMsg}</p>}
           <p className={s.loginHint} style={{ display: "none" }}>
@@ -301,19 +296,20 @@ export default function AdminPage() {
             <span className={s.logoV}>V</span>IZIA Admin
             {activePage !== "home" && (
               <span className={s.adminPageCrumb}>
+                <Icon name="chevron-right" />{" "}
                 {activePage === "service-detail"
-                  ? `› Services › ${c.services_page.items.find(s => s.slug === selectedServiceSlug)?.name ?? selectedServiceSlug}`
-                  : `› ${MODULES.find(m => m.id === activePage)?.label ?? activePage}`}
+                  ? <>Services <Icon name="chevron-right" /> {c.services_page.items.find(s => s.slug === selectedServiceSlug)?.name ?? selectedServiceSlug}</>
+                  : MODULES.find(m => m.id === activePage)?.label ?? activePage}
               </span>
             )}
           </span>
-          {dirty && <span className={s.unsaved}>● Unsaved changes</span>}
+          {dirty && <span className={s.unsaved}><Icon name="dot" /> Unsaved changes</span>}
           <div className={s.adminBarActions}>
             <button type="button" onClick={reload} disabled={saveState === "saving"} className={s.previewBtn}>
               {dirty ? "Discard changes" : "Reload"}
             </button>
             <a href="/" target="_blank" rel="noreferrer" className={`${s.previewBtn} ${s.hideNarrow}`}>
-              View site ↗
+              View site <Icon name="external" />
             </a>
             <button onClick={save} disabled={saveState === "saving"} className={s.saveBtn}>
               {saveState === "saving" ? "Saving…" : "Save Changes"}
@@ -322,6 +318,7 @@ export default function AdminPage() {
         </div>
         {saveMsg && (
           <div className={`${s.statusBar} ${saveState === "error" ? s.statusError : s.statusOk}`}>
+            <Icon name={saveState === "error" ? "x" : "check"} />{" "}
             <span role="status">{saveMsg}</span>
             {saveDetails.length > 0 && (
               <ul className={s.statusDetails}>
@@ -447,7 +444,7 @@ export default function AdminPage() {
                           className={s.viewDetailBtn}
                           onClick={() => { setSelectedServiceSlug(svc.slug); setActivePage("service-detail"); }}
                         >
-                          Edit detail page →
+                          Edit detail page <Icon name="arrow-right" />
                         </button>
                       </article>
                     </SectionShell>
@@ -500,7 +497,7 @@ export default function AdminPage() {
           return (
             <div className="section">
               <div className="container">
-                <button className={s.backBtn} onClick={() => setActivePage("services")}>← Back to Services</button>
+                <button className={s.backBtn} onClick={() => setActivePage("services")}><Icon name="arrow-left" /> Back to Services</button>
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginBottom: 12 }}>
                   <span className="pill">{svc.name}</span>
                   <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14 }}>
@@ -511,7 +508,7 @@ export default function AdminPage() {
                     />
                     {isPublished(svc) ? "Published on the website" : "Hidden from the website"}
                   </label>
-                  <a href={`/services/${svc.slug}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>View live page ↗</a>
+                  <a href={`/services/${svc.slug}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>View live page <Icon name="external" /></a>
                 </div>
                 <EditableText value={svc.name} onChange={v => patchSvc({ name: v })} tag="h1" className={pageStyles.sectionHeading} />
                 <EditableText value={svc.summary} onChange={v => patchSvc({ summary: v })} tag="p" className={`muted ${pageStyles.sectionIntro}`} multiline />
@@ -530,7 +527,7 @@ export default function AdminPage() {
                       {svc.technologies.map((t, ti) => (
                         <li key={ti} style={{ display: "flex", gap: 8, alignItems: "center" }}>
                           <EditableText value={t} onChange={v => patchSvcList("technologies", ti, v)} tag="span" className="muted" />
-                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("technologies", ti)}>×</button>
+                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("technologies", ti)} aria-label="Remove"><Icon name="x" /></button>
                         </li>
                       ))}
                     </ul>
@@ -544,7 +541,7 @@ export default function AdminPage() {
                       {svc.benefits.map((b, bi) => (
                         <li key={bi} style={{ display: "flex", gap: 8, alignItems: "center" }}>
                           <EditableText value={b} onChange={v => patchSvcList("benefits", bi, v)} tag="span" className="muted" />
-                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("benefits", bi)}>×</button>
+                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("benefits", bi)} aria-label="Remove"><Icon name="x" /></button>
                         </li>
                       ))}
                     </ul>
@@ -558,7 +555,7 @@ export default function AdminPage() {
                       {svc.case_examples.map((ex, ei) => (
                         <li key={ei} style={{ display: "flex", gap: 8, alignItems: "center" }}>
                           <EditableText value={ex} onChange={v => patchSvcList("case_examples", ei, v)} tag="span" className="muted" />
-                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("case_examples", ei)}>×</button>
+                          <button className={s.inlineRemoveBtn} onClick={() => removeSvcListItem("case_examples", ei)} aria-label="Remove"><Icon name="x" /></button>
                         </li>
                       ))}
                     </ul>
@@ -690,7 +687,8 @@ export default function AdminPage() {
                                     cards[i] = { ...cards[i], items };
                                     return { ...c, about: { ...c.about, cards } };
                                   })}
-                                >×</button>
+                                  aria-label="Remove item"
+                                ><Icon name="x" /></button>
                               </div>
                             ))}
                             <button
@@ -734,7 +732,7 @@ export default function AdminPage() {
                     title="Remove"
                     aria-label={`Remove ${stat.label}`}
                     onClick={() => { if (window.confirm(`Remove the "${stat.label}" statistic?`)) mutate(c => ({ ...c, stats: c.stats.filter((_, idx) => idx !== i) })); }}
-                  >×</button>
+                  ><Icon name="x" /></button>
                   <div className={s.statsEditorValue}>
                     <input
                       className={s.statsInput}
@@ -806,7 +804,7 @@ export default function AdminPage() {
                     ...c.deliver,
                     cards: [
                       ...c.deliver.cards,
-                      { icon: "⚡", title: "New Service", desc: "Describe this service.", href: "/services" },
+                      { icon: "zap", title: "New Service", desc: "Describe this service.", href: "/services" },
                     ],
                   },
                 }))
@@ -830,11 +828,10 @@ export default function AdminPage() {
                     }
                   >
                     <div className={`card ${pageStyles.deliverCard}`}>
-                      <EditableText
+                      <IconPicker
                         value={card.icon}
                         onChange={v => patchDeliverCard(i, { icon: v })}
                         className={pageStyles.deliverIcon}
-                        placeholder="Emoji icon"
                       />
                       <EditableText
                         value={card.title}
@@ -857,10 +854,10 @@ export default function AdminPage() {
                             className={s.viewDetailBtn}
                             onClick={() => { setSelectedServiceSlug(slug); setActivePage("service-detail"); }}
                           >
-                            Edit page content →
+                            Edit page content <Icon name="arrow-right" />
                           </button>
                         ) : (
-                          <span className={pageStyles.cardArrow}>Learn more →</span>
+                          <span className={pageStyles.cardArrow}>Learn more <Icon name="arrow-right" /></span>
                         );
                       })()}
                     </div>
@@ -901,7 +898,7 @@ export default function AdminPage() {
                   ...c,
                   why: {
                     ...c.why,
-                    items: [...c.why.items, { icon: "✦", title: "New Point", copy: "Why this matters." }],
+                    items: [...c.why.items, { icon: "sparkles", title: "New Point", copy: "Why this matters." }],
                   },
                 }))
               }
@@ -921,11 +918,10 @@ export default function AdminPage() {
                     }
                   >
                     <article className={`card ${pageStyles.diffCard}`}>
-                      <EditableText
+                      <IconPicker
                         value={item.icon}
                         onChange={v => patchWhyItem(i, { icon: v })}
                         className={pageStyles.diffIcon}
-                        placeholder="Icon"
                       />
                       <EditableText
                         value={item.title}
@@ -980,7 +976,7 @@ export default function AdminPage() {
                     ...c.industries,
                     items: [
                       ...c.industries.items,
-                      { name: "New Industry", icon: "🏢", desc: "Description." },
+                      { name: "New Industry", icon: "building", desc: "Description." },
                     ],
                   },
                 }))
@@ -1004,11 +1000,10 @@ export default function AdminPage() {
                     }
                   >
                     <article className={`card ${pageStyles.industryCard}`}>
-                      <EditableText
+                      <IconPicker
                         value={ind.icon}
                         onChange={v => patchIndustryItem(i, { icon: v })}
                         className={pageStyles.industryIcon}
-                        placeholder="Icon"
                       />
                       <EditableText
                         value={ind.name}
@@ -1109,8 +1104,9 @@ export default function AdminPage() {
                                 patchStackCat(i, { items });
                               }}
                               title="Remove"
+                              aria-label="Remove item"
                             >
-                              ×
+                              <Icon name="x" />
                             </button>
                           </li>
                         ))}
@@ -1137,7 +1133,7 @@ export default function AdminPage() {
               className={`${s.sectionToggle} ${c.team.enabled ? s.sectionToggleOn : ""}`}
               onClick={() => ps("team", { enabled: !c.team.enabled })}
             >
-              {c.team.enabled ? "✓ Team section ON" : "○ Team section OFF"} — click to toggle
+              <Icon name={c.team.enabled ? "check" : "circle"} /> {c.team.enabled ? "Team section ON" : "Team section OFF"} — click to toggle
             </button>
 
             {c.team.enabled && (

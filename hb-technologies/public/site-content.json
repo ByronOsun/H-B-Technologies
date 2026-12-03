@@ -73,19 +73,19 @@
       {
         "desc": "Web, mobile, and API development with OWASP-aligned controls and security-by-default architecture.",
         "href": "/services/web-development",
-        "icon": "🔐",
+        "icon": "lock",
         "title": "Secure Product Engineering"
       },
       {
         "desc": "Data science, machine learning, and NLP pipelines to automate decisions and unlock business intelligence.",
         "href": "/services/artificial-intelligence",
-        "icon": "🧠",
+        "icon": "brain",
         "title": "Data & AI Systems"
       },
       {
         "desc": "Networks, automation systems, IoT solutions, and Smart CCTV for connected enterprise environments.",
         "href": "/services/iot-solutions",
-        "icon": "🌐",
+        "icon": "globe",
         "title": "Infrastructure & IoT"
       }
     ],
@@ -98,27 +98,27 @@
     "items": [
       {
         "copy": "Secure coding standards, threat modelling, and OWASP-aligned defaults built into every delivery — not added as an afterthought.",
-        "icon": "🔒",
+        "icon": "shield",
         "title": "Security-first Engineering"
       },
       {
         "copy": "Applied AI and automation focused on measurable outcomes, safe data boundaries, and observability in production environments.",
-        "icon": "🤖",
+        "icon": "bot",
         "title": "AI-powered Innovation"
       },
       {
         "copy": "Architecture that stays maintainable as your product grows: clean interfaces, reliable APIs, and resilient infrastructure.",
-        "icon": "⚡",
+        "icon": "zap",
         "title": "Scalable Enterprise Systems"
       },
       {
         "copy": "Experienced engineers who ship production systems with governance, documentation, and predictable delivery practices.",
-        "icon": "🏆",
+        "icon": "award",
         "title": "Certified Professionals"
       },
       {
         "copy": "Operational readiness, incident response workflows, and maintenance plans designed for uptime and business continuity.",
-        "icon": "🕐",
+        "icon": "clock",
         "title": "24/7 Support"
       }
     ],
@@ -130,32 +130,32 @@
     "items": [
       {
         "desc": "Secure payment systems and regulatory compliance solutions.",
-        "icon": "💳",
+        "icon": "card",
         "name": "Finance"
       },
       {
         "desc": "HIPAA-compliant platforms and health data management.",
-        "icon": "🏥",
+        "icon": "health",
         "name": "Healthcare"
       },
       {
         "desc": "Enterprise systems built for public-sector governance.",
-        "icon": "🏛️",
+        "icon": "landmark",
         "name": "Government"
       },
       {
         "desc": "E-commerce platforms and supply-chain automation.",
-        "icon": "🛒",
+        "icon": "cart",
         "name": "Retail"
       },
       {
         "desc": "Network infrastructure and IoT connectivity.",
-        "icon": "📡",
+        "icon": "signal",
         "name": "Telecommunications"
       },
       {
         "desc": "Learning management and digital transformation.",
-        "icon": "🎓",
+        "icon": "graduation",
         "name": "Education"
       }
     ],

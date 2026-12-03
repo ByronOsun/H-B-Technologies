@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AnimateIn from "@/components/AnimateIn";
 import TeamCard from "@/components/TeamCard";
+import { Icon } from "@/components/Icon";
 import styles from "@/app/page.module.css";
 import type { SiteContent } from "@/lib/content";
 import { isPublished } from "@/lib/content-schema";
@@ -42,10 +43,10 @@ export default function CompanySections({ content: c }: { content: SiteContent }
             {c.deliver.cards.map((card, i) => (
               <AnimateIn key={card.title} delay={i * 120} variant="up">
                 <Link href={card.href} className={`card ${styles.deliverCard} ${styles.photoBgCard}`}>
-                  <div className={styles.deliverIcon}>{card.icon}</div>
+                  <div className={styles.deliverIcon}><Icon name={card.icon} /></div>
                   <h3 className={styles.cardTitle}>{card.title}</h3>
                   <p className={`muted ${styles.cardDesc}`}>{card.desc}</p>
-                  <span className={styles.cardArrow}>Explore {card.title} →</span>
+                  <span className={styles.cardArrow}>Explore {card.title} <Icon name="arrow-right" /></span>
                 </Link>
               </AnimateIn>
             ))}
@@ -65,7 +66,7 @@ export default function CompanySections({ content: c }: { content: SiteContent }
             {c.why.items.map((d, i) => (
               <AnimateIn key={d.title} delay={i * 100} variant="up">
                 <article className={`card ${styles.diffCard} ${styles.techCard}`}>
-                  <div className={styles.diffIcon}>{d.icon}</div>
+                  <div className={styles.diffIcon}><Icon name={d.icon} /></div>
                   <h3 className={styles.cardTitle}>{d.title}</h3>
                   <p className={`muted ${styles.cardDesc}`}>{d.copy}</p>
                 </article>
@@ -87,7 +88,7 @@ export default function CompanySections({ content: c }: { content: SiteContent }
             {c.industries.items.map((ind, i) => (
               <AnimateIn key={ind.name} delay={i * 80} variant="up">
                 <article className={`card ${styles.industryCard} ${styles.redDarkCard}`}>
-                  <div className={styles.industryIcon}>{ind.icon}</div>
+                  <div className={styles.industryIcon}><Icon name={ind.icon} /></div>
                   <h3 className={styles.cardTitle}>{ind.name}</h3>
                   <p className={`muted ${styles.cardDesc}`}>{ind.desc}</p>
                 </article>

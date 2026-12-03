@@ -253,7 +253,7 @@ export function assertEnvironmentValid(
 
   if (!result.isValid) {
     const errorMessage = [
-      "❌ Environment Validation Failed:",
+      "Environment Validation Failed:",
       ...result.errors.map((e) => `  - ${e}`),
     ].join("\n");
 
@@ -263,7 +263,7 @@ export function assertEnvironmentValid(
   // Log warnings (don't fail, just warn)
   if (result.warnings.length > 0) {
     const warningMessage = [
-      "⚠️  Environment Warnings:",
+      "Environment Warnings:",
       ...result.warnings.map((w) => `  - ${w}`),
     ].join("\n");
 
@@ -273,14 +273,14 @@ export function assertEnvironmentValid(
   // Log missing optional variables
   if (result.missingOptional.length > 0) {
     const info = [
-      "ℹ️  Optional variables not set:",
+      "Optional variables not set:",
       ...result.missingOptional.map((v) => `  - ${v}`),
     ].join("\n");
 
     console.info(info);
   }
 
-  console.log("✅ Environment validation passed");
+  console.log("Environment validation passed");
 }
 
 /**

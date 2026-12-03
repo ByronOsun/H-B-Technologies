@@ -13,6 +13,7 @@ import React, {
   type JSX,
 } from "react";
 import s from "./editor.module.css";
+import { Icon, CONTENT_ICONS, toIconName } from "@/components/Icon";
 
 /* ── EditableText ──────────────────────────────────────────────────
    Renders its children as plain text in edit mode.
@@ -180,10 +181,10 @@ export function EditableImage({ src, alt = "", onChange, onTypeChange, className
           {/* Tabs */}
           <div className={s.imgDialogTabs}>
             <button type="button" className={`${s.imgDialogTab} ${tab === "upload" ? s.imgDialogTabActive : ""}`} onClick={() => setTab("upload")}>
-              ↑ Upload file
+              <Icon name="upload" /> Upload file
             </button>
             <button type="button" className={`${s.imgDialogTab} ${tab === "url" ? s.imgDialogTabActive : ""}`} onClick={() => { setTab("url"); setTimeout(() => urlRef.current?.focus(), 0); }}>
-              🔗 Paste URL
+              <Icon name="link" /> Paste URL
             </button>
           </div>
 
@@ -196,9 +197,9 @@ export function EditableImage({ src, alt = "", onChange, onTypeChange, className
                 style={{ display: "none" }}
                 onChange={handleFile}
               />
-              <span className={s.imgUploadIcon}>{uploading ? "⏳" : "📁"}</span>
+              <span className={s.imgUploadIcon}><Icon name={uploading ? "loader" : "folder"} className={uploading ? s.spin : undefined} /></span>
               <span className={s.imgUploadLabel}>{uploading ? "Uploading…" : (fileLabel || "Click to choose a file")}</span>
-              <span className={s.imgUploadHint}>JPEG · PNG · GIF · WebP · SVG · MP4 · WebM · MOV</span>
+              <span className={s.imgUploadHint}>JPEG · PNG · GIF · WebP · AVIF · MP4 · WebM · MOV</span>
               {sizeWarn && <span className={s.imgUploadWarn}>{sizeWarn}</span>}
             </div>
           )}
@@ -267,7 +268,7 @@ export function EditableList({ items, onChange, placeholder = "Add item…", cla
             placeholder={placeholder}
             className={s.editableListText}
           />
-          <button type="button" className={s.removeItemBtn} onClick={() => remove(i)} title="Remove">×</button>
+          <button type="button" className={s.removeItemBtn} onClick={() => remove(i)} title="Remove" aria-label="Remove"><Icon name="x" /></button>
         </li>
       ))}
       <li>
@@ -335,13 +336,13 @@ export function SectionShell({
             </button>
           )}
           {onMoveUp && (
-            <button type="button" className={s.shellBtn} onClick={onMoveUp} aria-label={`Move ${label} earlier`} title="Move earlier">↑</button>
+            <button type="button" className={s.shellBtn} onClick={onMoveUp} aria-label={`Move ${label} earlier`} title="Move earlier"><Icon name="arrow-up" /></button>
           )}
           {onMoveDown && (
-            <button type="button" className={s.shellBtn} onClick={onMoveDown} aria-label={`Move ${label} later`} title="Move later">↓</button>
+            <button type="button" className={s.shellBtn} onClick={onMoveDown} aria-label={`Move ${label} later`} title="Move later"><Icon name="arrow-down" /></button>
           )}
           {onRemove && (
-            <button type="button" className={`${s.shellBtn} ${s.shellRemove}`} onClick={remove} aria-label={`Remove ${label}`} title="Remove">×</button>
+            <button type="button" className={`${s.shellBtn} ${s.shellRemove}`} onClick={remove} aria-label={`Remove ${label}`} title="Remove"><Icon name="x" /></button>
           )}
         </div>
       )}
@@ -360,4 +361,27 @@ export function moveItem<T>(list: T[], i: number, dir: -1 | 1): T[] {
   const next = [...list];
   [next[i], next[j]] = [next[j], next[i]];
   return next;
+}
+
+/* ── IconPicker ────────────────────────────────────────────────────
+   Shows the card's icon and a list to change it. Older content that
+   stored an emoji is shown as the matching icon.
+*/
+export function IconPicker({ value, onChange, className = "" }: { value: string; onChange: (name: string) => void; className?: string }) {
+  const current = toIconName(value);
+  return (
+    <div className={s.iconPicker}>
+      <span className={className}><Icon name={current} /></span>
+      <select
+        className={s.iconPickerSelect}
+        value={current}
+        aria-label="Icon"
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {CONTENT_ICONS.map((i) => (
+          <option key={i.name} value={i.name}>{i.label}</option>
+        ))}
+      </select>
+    </div>
+  );
 }
