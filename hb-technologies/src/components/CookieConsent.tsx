@@ -16,6 +16,17 @@ const defaultConsent: ConsentSettings = {
   functional: true,
 };
 
+/**
+ * The banner only asks for consent when an optional tracking tool is
+ * configured. Without one the site sets no tracking cookies, so there is
+ * nothing to consent to and the banner stays hidden.
+ */
+const TRACKING_CONFIGURED = Boolean(
+  process.env.NEXT_PUBLIC_GA_ID ||
+    process.env.NEXT_PUBLIC_GTM_ID ||
+    process.env.NEXT_PUBLIC_CLARITY_ID,
+);
+
 function getStoredConsent(): ConsentSettings {
   if (typeof window === "undefined") return defaultConsent;
 
@@ -60,7 +71,8 @@ export function CookieConsent() {
   const [dismissed, setDismissed] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [consent, setConsentState] = useState<ConsentSettings>(getStoredConsent);
-  const isVisible = !useSyncExternalStore(subscribeToConsent, hasConsentChoice, () => true) && !dismissed;
+  const hasChoice = useSyncExternalStore(subscribeToConsent, hasConsentChoice, () => true);
+  const isVisible = TRACKING_CONFIGURED && !hasChoice && !dismissed;
 
   const applyConsent = (updates: Partial<ConsentSettings>) => {
     setConsentState((current) => ({ ...current, ...updates }));
@@ -83,7 +95,9 @@ export function CookieConsent() {
     setDismissed(true);
   };
 
+  // Saves the current choices (even if unchanged) so the banner stays closed
   const handleSavePreferences = () => {
+    applyConsent({});
     setDismissed(true);
   };
 
@@ -107,8 +121,8 @@ export function CookieConsent() {
           <h2 id="cookie-consent-title">Privacy & Cookie Preferences</h2>
           <button
             className={styles.closeButton}
-            onClick={() => setDismissed(true)}
-            aria-label="Close cookie consent banner"
+            onClick={handleRejectAll}
+            aria-label="Close and use essential cookies only"
           >
             <Icon name="x" />
           </button>
