@@ -415,12 +415,24 @@
     grid-column: 1 / -1;
   }
 
-  .visual {
-    margin-inline: calc(var(--gutter) * -1);
+  /* size the visual to the artwork's own shape and centre visual + copy
+     together, so the headline sits just below the keyboard */
+  .stage {
+    grid-template-rows: auto auto;
+    align-content: center;
   }
 
+  .visual {
+    margin-inline: calc(var(--gutter) * -1);
+    aspect-ratio: 1320 / 610;
+    max-height: 100%;
+  }
+
+  /* the keyboard fades out on its left, so its visible body sits left of
+     the artwork's centre; shift it right to look centred */
   .visualImg {
     object-position: center;
+    transform: translateX(6%);
   }
 }
 
